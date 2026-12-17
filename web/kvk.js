@@ -35,6 +35,8 @@ function drawMap(villages) {
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors" }).addTo(leaflet);
     leaflet.fitBounds(villages.map((v) => [v.lat, v.lon]), { padding: [40, 40] });
     pins = L.layerGroup().addTo(leaflet);
+    const fit = () => leaflet.invalidateSize().fitBounds(villages.map((v) => [v.lat, v.lon]), { padding: [40, 40] });
+    new ResizeObserver(fit).observe(map);
   }
   pins.clearLayers();
   for (const village of villages) {
