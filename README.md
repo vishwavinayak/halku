@@ -1,5 +1,9 @@
 # Halku ❄️
 
+**The phone rings before the frost.** Spoken Hindi warnings for farmers, corrected with real weather station records.
+
+![The front page replaying 16 January 2023 in Churu: the forecast said 5.0°C, Halku said 3.1°C, the station recorded -2.7°C](docs/front-page.jpg)
+
 In Premchand's story *Poos Ki Raat* ("A Winter Night"), a poor farmer named Halku guards his field alone on a freezing
 night. This app keeps watch instead.
 
@@ -11,6 +15,8 @@ real weather station records. If frost is possible, each enrolled farmer's phone
 gets a notification that opens a full-screen alert with a spoken message and two big buttons: "I will water" and
 "Talk to the KVK". Farmers who stay silent get a reminder. Staff at the local Krishi Vigyan Kendra (KVK) follow the
 answers live.
+
+![Three phone screens: tonight's risk, the frost alert in Hindi, and a saved answer in English](docs/phones.jpg)
 
 ![The KVK dashboard replaying the real frost night of 16 January 2023](web/kvk-replay.jpg)
 
