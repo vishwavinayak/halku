@@ -1,0 +1,159 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Pala Alert - spoken Hindi frost warnings for farmers
+
+Parameters:
+  CoordinatorEmail:
+    Type: String
+    Default: ""
+    Description: Optional email address for nightly summaries and help requests
+
+Conditions:
+  HasCoordinator: !Not [!Equals [!Ref CoordinatorEmail, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    CodeUri: src/
+    Timeout: 60
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE: !Ref Table
+        AUDIO_BUCKET: !Ref AudioBucket
+        TOPIC: !Ref CoordinatorTopic
+        PUSH_KEY: !Ref PushKey
+        APP_URL: !Sub "https://main.${WebApp.DefaultDomain}"
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+
+  AudioBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - { Id: ExpireOldAudio, Status: Enabled, ExpirationInDays: 30 }
+
+  CoordinatorTopic:
+    Type: AWS::SNS::Topic
+
+  CoordinatorSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasCoordinator
+    Properties:
+      TopicArn: !Ref CoordinatorTopic
+      Protocol: email
+      Endpoint: !Ref CoordinatorEmail
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings: { ThrottlingBurstLimit: 50, ThrottlingRateLimit: 25 }
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://main.${WebApp.DefaultDomain}"
+          - http://localhost:8080
+        AllowMethods: [GET, POST, PUT, DELETE]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 3600
+
+  # Signs push notifications. The private key can be used but never read. About $1 a month.
+  PushKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Pala Alert web push (VAPID) signing key
+      KeySpec: ECC_NIST_P256
+      KeyUsage: SIGN_VERIFY
+      PendingWindowInDays: 7
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root" }
+            Action: kms:*
+            Resource: "*"
+
+  WebApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: pala-alert
+      Platform: WEB
+
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt WebApp.AppId
+      BranchName: main
+
+  WorkflowFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.workflow
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt CoordinatorTopic.TopicName }
+        - Statement:
+            - { Effect: Allow, Action: ["kms:Sign", "kms:GetPublicKey"], Resource: !GetAtt PushKey.Arn }
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.api
+      Timeout: 28
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt CoordinatorTopic.TopicName }
+        - Statement:
+            - { Effect: Allow, Action: ["kms:Sign", "kms:GetPublicKey"], Resource: !GetAtt PushKey.Arn }
+            - { Effect: Allow, Action: "polly:SynthesizeSpeech", Resource: "*" }
+        - S3CrudPolicy: { BucketName: !Ref AudioBucket }
+      Events:
+        Config: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/config" } }
+        Night: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/nights/{run_id}" } }
+        Join: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/farmers" } }
+        Home: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/me" } }
+        Change: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/me" } }
+        Leave: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: DELETE, Path: "/me" } }
+        Language: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/me/language" } }
+        Notifications: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/me/notifications" } }
+        Practice: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/practice" } }
+        Answer: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/answer" } }
+        Callback: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/callback" } }
+
+  FrostNight:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: statemachine/frost_night.asl.json
+      DefinitionSubstitutions:
+        WorkflowFunctionArn: !GetAtt WorkflowFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref WorkflowFunction }
+      Events:
+        EveryEvening:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 17 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+            Input: "{}"
+
+Outputs:
+  ApiUrl: { Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}" }
+  StateMachineArn: { Value: !Ref FrostNight }
+  AppUrl: { Value: !Sub "https://main.${WebApp.DefaultDomain}" }
+  AmplifyAppId: { Value: !GetAtt WebApp.AppId }
