@@ -53,7 +53,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header("content-type", "audio/mpeg")
             self.end_headers()
-            return self.wfile.write((ROOT / "samples/churu-alert-hi.mp3").read_bytes())
+            return self.wfile.write((ROOT / "web/voice/churu-hi.mp3").read_bytes())
         super().do_GET()
 
     do_POST = do_PUT = do_DELETE = handle_api
