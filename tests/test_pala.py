@@ -1,0 +1,252 @@
+import base64
+import io
+import json
+import subprocess
+import tempfile
+import unittest
+import urllib.error
+from datetime import date, timedelta
+
+from fakes import FakePush, FakeTable, run_state_machine
+
+from pala import forecast, risk
+from pala.farmer import BadRequest, Farmers, TooSoon, farmer_id_for
+from pala.night import Night, today
+from pala.push import Push, PushError, Undeliverable, is_push_endpoint
+from pala.store import Store
+from pala.villages import VILLAGES
+
+ENDPOINT = "https://fcm.googleapis.com/fcm/send/"
+RUN = "2024-12-14-replay"
+
+
+def night_rows(air=10, ground=10, wind=3, cloud=5):
+    return [{"time": f"h{i}", "temperature_2m": air, "soil_temperature_0cm": ground, "wind_speed_10m": wind,
+             "cloud_cover": cloud, "dew_point_2m": 0} for i in range(15)]
+
+
+class RiskTest(unittest.TestCase):
+    def level(self, **kw):
+        return risk.score(night_rows(**kw))["level"]
+
+    def test_levels(self):
+        self.assertEqual(self.level(air=2), "HIGH")
+        self.assertEqual(self.level(air=5, ground=0), "HIGH")
+        self.assertEqual(self.level(air=4), "MEDIUM")
+        self.assertEqual(self.level(air=4.1), "LOW")
+
+    def test_very_cold_but_windy_or_cloudy_is_never_low(self):
+        self.assertEqual(self.level(air=1, wind=8), "MEDIUM")
+        self.assertEqual(self.level(air=1, cloud=30), "MEDIUM")
+
+    def test_farmer_hears_the_ground_temperature_when_that_is_the_danger(self):
+        self.assertEqual(risk.score(night_rows(air=6, ground=-1.9))["field_low_c"], -1.9)
+
+
+class ForecastTest(unittest.TestCase):
+    def response(self, gap=False):
+        times = [f"2024-12-{d}T{h:02}:00" for d in (14, 15) for h in range(24)]
+        hourly = {"time": times, **{v: [float(i) for i in range(48)] for v in forecast.VARIABLES}}
+        if gap:
+            hourly["cloud_cover"][20] = None
+        return {"hourly": hourly}
+
+    def test_night_is_6pm_to_8am_and_replay_uses_the_archive(self):
+        urls = []
+        rows = forecast.fetch_night(1, 2, date(2024, 12, 14), replay=True,
+                                    get_json=lambda u: urls.append(u) or self.response())
+        self.assertEqual((rows[0]["time"], rows[-1]["time"]), ("2024-12-14T18:00", "2024-12-15T08:00"))
+        self.assertTrue(urls[0].startswith(forecast.REPLAY))
+
+    def test_missing_data_is_an_error_not_a_safe_night(self):
+        with self.assertRaises(forecast.ForecastError):
+            forecast.fetch_night(1, 2, date(2024, 12, 14), get_json=lambda u: self.response(gap=True))
+
+
+class PushTest(unittest.TestCase):
+    def test_only_real_push_services_are_contacted(self):
+        for good in (ENDPOINT + "x", "https://web.push.apple.com/x", "https://updates.push.services.mozilla.com/x"):
+            self.assertTrue(is_push_endpoint(good), good)
+        for bad in ("http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.com/", "https://169.254.169.254/",
+                    "https://a@fcm.googleapis.com/", "https://fcm.googleapis.com:8443/", "https://[", None, 5):
+            self.assertFalse(is_push_endpoint(bad), bad)
+
+    def test_signature_is_valid_and_reused(self):
+        """Signs with a real P-256 key through openssl, as KMS does, then checks the header with openssl."""
+        with tempfile.TemporaryDirectory() as folder:
+            def openssl(*args, data=b""):
+                return subprocess.run(["openssl", *args], input=data, capture_output=True, check=True, cwd=folder).stdout
+            openssl("ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", "k.pem")
+            public = openssl("ec", "-in", "k.pem", "-pubout", "-outform", "DER")[-65:]
+            openssl("ec", "-in", "k.pem", "-pubout", "-out", "p.pem")
+            signed, requests = [], []
+
+            def sign(message):
+                signed.append(message)
+                return openssl("dgst", "-sha256", "-sign", "k.pem", data=message)
+
+            def opener(request, timeout):
+                requests.append(request)
+                return io.BytesIO()
+            push = Push(sign, public, "https://example.org", opener)
+            push.wake(ENDPOINT + "one")
+            push.wake(ENDPOINT + "two")
+            self.assertEqual(len(signed), 1)
+
+            token = requests[0].get_header("Authorization").split("t=")[1].split(",")[0]
+            unsigned, signature = token.rsplit(".", 1)
+            raw = base64.urlsafe_b64decode(signature + "==")
+            self.assertEqual(len(raw), 64)
+
+            def number(part):
+                part = part.lstrip(b"\0")
+                part = (b"\0" if part[0] & 128 else b"") + part
+                return b"\x02" + bytes([len(part)]) + part
+            body = number(raw[:32]) + number(raw[32:])
+            with open(f"{folder}/sig", "wb") as file:
+                file.write(b"\x30" + bytes([len(body)]) + body)
+            checked = openssl("dgst", "-sha256", "-verify", "p.pem", "-signature", "sig", data=unsigned.encode())
+            self.assertIn(b"OK", checked)
+            claims = json.loads(base64.urlsafe_b64decode(unsigned.split(".")[1] + "=="))
+            self.assertEqual(claims["aud"], "https://fcm.googleapis.com")
+
+    def test_expired_address_is_not_retried_but_server_errors_are(self):
+        def answering(code):
+            def opener(request, timeout):
+                raise urllib.error.HTTPError(request.full_url, code, "x", {}, io.BytesIO())
+            return Push(lambda m: b"\x30\x06\x02\x01\x01\x02\x01\x01", b"k" * 65, "https://example.org", opener)
+        with self.assertRaises(Undeliverable):
+            answering(410).wake(ENDPOINT)
+        with self.assertRaises(PushError):
+            answering(500).wake(ENDPOINT)
+
+
+class FlowTest(unittest.TestCase):
+    """Runs the real state machine file against in-memory AWS services."""
+
+    def setUp(self):
+        self.store, self.push, self.emails, self.spoken = Store(FakeTable()), FakePush(), [], []
+        self.cold, self.broken, self.fetches = {"fatehpur"}, set(), []
+
+        def publish(subject, body):
+            self.emails.append(body)
+
+        def audio_url(text, language_code):
+            self.spoken.append(text)
+            return "https://audio"
+        self.night = Night(self.store, self.push, publish, self.fetch)
+        self.app = Farmers(self.store, self.push, publish, audio_url, self.fetch)
+
+    def fetch(self, lat, lon, night, replay=False):
+        village = next(k for k, v in VILLAGES.items() if (v["lat"], v["lon"]) == (lat, lon))
+        self.fetches.append(village)
+        if village in self.broken:
+            raise forecast.ForecastError("no data")
+        return night_rows(ground=-1.4 if village in self.cold else 10)
+
+    def join(self, name, village="fatehpur", notifications=True):
+        farmer_id = farmer_id_for(self.app.join({"village_id": village, "crop": "mustard"})["key"])
+        if notifications:
+            self.app.subscribe(self.store.get_farmer(farmer_id), {"endpoint": ENDPOINT + name})
+        return lambda: self.store.get_farmer(farmer_id)
+
+    def run_night(self, on_wait=lambda name: None, date="2024-12-14"):
+        return run_state_machine(lambda p: getattr(self.night, p["task"])(p["input"]),
+                                 {"date": date, "wait_seconds": 1}, on_wait)
+
+    def test_full_night(self):
+        yes, help_, silent = self.join("yes"), self.join("help"), self.join("silent")
+        elsewhere, off = self.join("elsewhere", "hisar"), self.join("off", notifications=False)
+
+        def reply(wait):
+            if wait == "WaitForReplies":
+                self.app.answer(yes(), {"run_id": RUN, "answer": "YES"})
+                self.app.answer(help_(), {"run_id": RUN, "answer": "HELP"})
+        summary = self.run_night(reply)
+        self.assertEqual(summary, {"alerts": 4, "will_irrigate": 1, "need_help": 1, "no_reply": 1, "not_notified": 1})
+        self.assertEqual([self.push.woken.count(ENDPOINT + n) for n in ("yes", "help", "silent", "elsewhere")],
+                         [1, 1, 2, 0])
+        self.assertIsNone(self.app.home(elsewhere())["alert"])
+        self.assertTrue(self.app.home(silent())["alert"]["reminder"])
+        self.assertEqual(self.app.home(off())["alert"]["run_id"], RUN)  # still visible inside the app
+        self.assertIn("अभ्यास", self.spoken[0])
+        self.assertIn("शून्य से 1 डिग्री नीचे", self.spoken[0])
+        self.assertIn("REPLAY", self.emails[-1])
+        self.assertIn("follow up in: Fatehpur", self.emails[-1])
+
+    def test_village_without_forecast_is_reported_not_hidden(self):
+        self.broken = {"churu"}
+        self.run_night()
+        self.assertIn("Could not be checked: Churu", self.emails[-1])
+
+    def test_failed_notification_does_not_stop_others_and_is_counted(self):
+        self.join("bad"), self.join("good")
+        self.push.fail[ENDPOINT + "bad"] = PushError("down")
+        summary = self.run_night()
+        self.assertEqual((summary["alerts"], summary["not_notified"]), (2, 1))
+
+    def test_voice_follows_the_chosen_language(self):
+        farmer = self.join("a")
+        self.run_night()
+        self.app.set_language(farmer(), {"lang": "en"})
+        self.assertEqual(self.app.home(farmer())["alert"]["lang"], "en")
+        self.assertIn("practice message. Frost is likely in Fatehpur tonight. Near the ground it may reach 1 degree "
+                      "below zero. Your mustard", self.spoken[-1])
+        with self.assertRaises(BadRequest):
+            self.app.set_language(farmer(), {"lang": "fr"})
+
+    def test_a_second_replay_starts_fresh(self):
+        farmer = self.join("a")
+        self.run_night(lambda wait: self.app.answer(farmer(), {"run_id": RUN, "answer": "YES"}))
+        self.app.leave(farmer())
+        self.assertEqual(self.run_night()["alerts"], 0)
+
+    def test_moving_village_keeps_notifications_and_leaving_removes_everything(self):
+        farmer = self.join("a")
+        self.app.change(farmer(), {"village_id": "hisar", "crop": "potato"})
+        self.assertEqual(self.store.farmers_in("fatehpur"), [])
+        self.assertEqual(farmer()["push_endpoint"], ENDPOINT + "a")
+        self.app.leave(farmer())
+        self.assertEqual((farmer(), self.store.farmers_in("hisar"), self.store.table.items), (None, [], {}))
+
+    def test_practice_is_marked_limited_and_works_outside_the_cold_towns(self):
+        self.cold = {"churu"}
+        farmer = self.join("a", "hisar")
+        self.assertTrue(self.app.practise(farmer())["notified"])
+        alert = self.app.home(farmer())["alert"]
+        self.assertEqual((alert["practice"], alert["village"]["name"]), (True, "Churu"))
+        with self.assertRaises(TooSoon):
+            self.app.practise(farmer())
+
+    def test_old_real_alert_is_never_shown_as_current(self):
+        farmer, old = self.join("a"), str(today() - timedelta(days=2))
+        self.store.save_risk(old, "fatehpur", risk.score(night_rows(ground=-1)))
+        self.night.send_alert({"run_id": old, "recipient": {
+            "farmer_id": farmer()["farmer_id"], "village_id": "fatehpur", "crop": "mustard"}})
+        self.assertIsNone(self.app.home(farmer())["alert"])
+
+    def test_home_forecast_is_reused_and_failure_is_not_low_risk(self):
+        farmer, broken = self.join("a"), self.join("b", "churu")
+        self.app.home(farmer()), self.app.home(farmer())
+        self.assertEqual(self.fetches.count("fatehpur"), 1)
+        self.broken = {"churu"}
+        self.assertEqual(self.app.home(broken())["tonight"], {"level": "UNKNOWN"})
+
+    def test_callback_number_is_checked_and_passed_on(self):
+        farmer = self.join("a")
+        self.run_night()
+        for bad in ("12345", "5876543210", "98765432101234", None):
+            with self.assertRaises(BadRequest):
+                self.app.call_me(farmer(), {"phone": bad})
+        self.app.call_me(farmer(), {"phone": "+91 98765-43210"})
+        self.assertIn("9876543210", self.emails[-1])
+        self.assertIn("PRACTICE", self.emails[-1])
+
+    def test_answers_must_match_the_farmers_own_alert(self):
+        farmer = self.join("a")
+        with self.assertRaises(BadRequest):
+            self.app.answer(farmer(), {"run_id": RUN, "answer": "YES"})
+
+
+if __name__ == "__main__":
+    unittest.main()
