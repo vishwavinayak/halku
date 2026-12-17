@@ -69,7 +69,9 @@ class Farmers:
         return {}
 
     def home(self, farmer):
-        village = VILLAGES[farmer["village_id"]]
+        village = VILLAGES.get(farmer["village_id"])
+        if not village:
+            return {"village": None}  # The town is no longer covered, so the app asks for another.
         return {"village_id": farmer["village_id"], "village": village, "crop": farmer["crop"],
                 "notifications": bool(farmer.get("push_endpoint")),
                 "tonight": self._tonight(farmer["village_id"]), "alert": self._latest_alert(farmer)}
@@ -97,7 +99,7 @@ class Farmers:
 
     def _latest_alert(self, farmer):
         latest = farmer.get("latest_alert")
-        if not latest:
+        if not latest or latest["village_id"] not in VILLAGES:
             return None
         run_id, village_id = latest["run_id"], latest["village_id"]
         alert = self.store.alert(run_id, village_id, farmer["farmer_id"])
@@ -137,12 +139,14 @@ class Farmers:
 
     def practise(self, farmer):
         """Sends this one farmer an alert for a real past frost night, clearly marked as practice."""
+        village_id = farmer["village_id"]
+        if village_id not in VILLAGES:
+            raise BadRequest("Choose a town first")
         latest, run_id = farmer.get("latest_alert"), f"{PRACTICE_NIGHT}-practice"
         if latest:
             last = self.store.alert(latest["run_id"], latest["village_id"], farmer["farmer_id"])
             if last and datetime.now(timezone.utc) - datetime.fromisoformat(last["sent_at"]) < timedelta(seconds=15):
                 raise TooSoon("Wait a few seconds and try again")
-        village_id = farmer["village_id"]
         night = Night(self.store, self.push, fetch=self.fetch)
         if not self.store.risk(run_id, village_id):
             night.assess({"run_id": run_id, "village_id": village_id, "night": str(PRACTICE_NIGHT), "replay": True})

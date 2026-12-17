@@ -160,6 +160,7 @@ function leave(button) {
 /* The alert */
 function openAlert() {
   const { alert } = me;
+  if (!me.village) return chooseVillage();
   if (!alert) return home();
   history.replaceState(null, "", "#alert");
   show("page alarm",
@@ -238,6 +239,7 @@ async function start() {
     [config, key] = await Promise.all([call("GET", "/config"), palaKey.get()]);
     if (!key) return chooseVillage();
     await refresh();
+    if (!me.village) return chooseVillage();
     if (location.hash === "#alert") openAlert(); else home();
   } catch (error) {
     console.error(error);

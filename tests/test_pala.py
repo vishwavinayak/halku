@@ -217,6 +217,16 @@ class FlowTest(unittest.TestCase):
         with self.assertRaises(TooSoon):
             self.app.practise(farmer())
 
+    def test_farmer_in_a_dropped_town_is_asked_to_choose_again(self):
+        farmer = self.join("a")
+        self.run_night()
+        self.store.save_farmer(farmer()["farmer_id"], "fatehpur", "mustard")
+        self.assertEqual(self.app.home(farmer()), {"village": None})
+        with self.assertRaises(BadRequest):
+            self.app.practise(farmer())
+        self.app.change(farmer(), {"village_id": "churu", "crop": "mustard"})
+        self.assertEqual(self.app.home(farmer())["village"]["name"], "Churu")
+
     def test_old_real_alert_is_never_shown_as_current(self):
         farmer, old = self.join("a"), str(today() - timedelta(days=2))
         self.store.save_risk(old, "sikar", risk.score(night_rows(air=-1, ground=-1), "Sikar"))
