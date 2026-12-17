@@ -1,0 +1,342 @@
+{
+  "Comment": "Pala Alert: check frost risk, alert farmers by voice, and follow up until someone responds",
+  "StartAt": "Prepare",
+  "States": {
+    "Prepare": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "task": "prepare",
+          "input.$": "$"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "OutputPath": "$.Payload",
+      "Next": "CheckEveryVillage"
+    },
+    "CheckEveryVillage": {
+      "Type": "Map",
+      "ItemsPath": "$.villages",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "village_id.$": "$$.Map.Item.Value",
+        "run_id.$": "$.run_id",
+        "night.$": "$.night",
+        "replay.$": "$.replay"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "AssessFrostRisk",
+        "States": {
+          "AssessFrostRisk": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${WorkflowFunctionArn}",
+              "Payload": {
+                "task": "assess",
+                "input.$": "$"
+              }
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "LastTryOrMarkUnknown"
+              }
+            ],
+            "OutputPath": "$.Payload",
+            "End": true
+          },
+          "LastTryOrMarkUnknown": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${WorkflowFunctionArn}",
+              "Payload": {
+                "task": "assess",
+                "input": {
+                  "village_id.$": "$.village_id",
+                  "run_id.$": "$.run_id",
+                  "night.$": "$.night",
+                  "replay.$": "$.replay",
+                  "final_attempt": true
+                }
+              }
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "OutputPath": "$.Payload",
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.results",
+      "Next": "FindFarmersAtRisk"
+    },
+    "FindFarmersAtRisk": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "task": "list_recipients",
+          "input.$": "$"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultSelector": {
+        "recipients.$": "$.Payload.recipients",
+        "count.$": "$.Payload.count"
+      },
+      "ResultPath": "$.alerts",
+      "Next": "AnyoneAtRisk?"
+    },
+    "AnyoneAtRisk?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.alerts.count",
+          "NumericGreaterThan": 0,
+          "Next": "SendVoiceAlerts"
+        }
+      ],
+      "Default": "TellCoordinator"
+    },
+    "SendVoiceAlerts": {
+      "Type": "Map",
+      "ItemsPath": "$.alerts.recipients",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "recipient.$": "$$.Map.Item.Value",
+        "run_id.$": "$.run_id",
+        "night.$": "$.night",
+        "replay.$": "$.replay"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "SendVoiceAlert",
+        "States": {
+          "SendVoiceAlert": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${WorkflowFunctionArn}",
+              "Payload": {
+                "task": "send_alert",
+                "input.$": "$"
+              }
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "Next": "AlertFailed"
+              }
+            ],
+            "OutputPath": "$.Payload",
+            "End": true
+          },
+          "AlertFailed": {
+            "Type": "Pass",
+            "Comment": "One failed message must not stop the others. It stays visible in the summary.",
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "WaitForReplies"
+    },
+    "WaitForReplies": {
+      "Type": "Wait",
+      "SecondsPath": "$.wait_seconds",
+      "Next": "FindSilentFarmers"
+    },
+    "FindSilentFarmers": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "task": "find_pending",
+          "input.$": "$"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultSelector": {
+        "pending.$": "$.Payload.pending",
+        "count.$": "$.Payload.count"
+      },
+      "ResultPath": "$.silent",
+      "Next": "AnyoneSilent?"
+    },
+    "AnyoneSilent?": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.silent.count",
+          "NumericGreaterThan": 0,
+          "Next": "SendReminders"
+        }
+      ],
+      "Default": "TellCoordinator"
+    },
+    "SendReminders": {
+      "Type": "Map",
+      "ItemsPath": "$.silent.pending",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "recipient.$": "$$.Map.Item.Value",
+        "run_id.$": "$.run_id",
+        "night.$": "$.night",
+        "replay.$": "$.replay"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "SendReminder",
+        "States": {
+          "SendReminder": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": {
+              "FunctionName": "${WorkflowFunctionArn}",
+              "Payload": {
+                "task": "remind",
+                "input.$": "$"
+              }
+            },
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "IntervalSeconds": 2,
+                "MaxAttempts": 3,
+                "BackoffRate": 2,
+                "JitterStrategy": "FULL"
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "Next": "ReminderFailed"
+              }
+            ],
+            "OutputPath": "$.Payload",
+            "End": true
+          },
+          "ReminderFailed": {
+            "Type": "Pass",
+            "Comment": "One failed message must not stop the others. It stays visible in the summary.",
+            "End": true
+          }
+        }
+      },
+      "ResultPath": null,
+      "Next": "WaitAgain"
+    },
+    "WaitAgain": {
+      "Type": "Wait",
+      "SecondsPath": "$.wait_seconds",
+      "Next": "TellCoordinator"
+    },
+    "TellCoordinator": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "task": "summarise",
+          "input.$": "$"
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "OutputPath": "$.Payload",
+      "End": true
+    }
+  }
+}
