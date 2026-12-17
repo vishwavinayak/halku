@@ -12,6 +12,10 @@ gets a notification that opens a full-screen alert with a spoken message and two
 "Talk to the KVK". Farmers who stay silent get a reminder. Staff at the local Krishi Vigyan Kendra (KVK) follow the
 answers live.
 
+![The KVK dashboard replaying the real frost night of 16 January 2023](web/kvk-replay.jpg)
+
+You can try the whole app on your own computer, free and without an AWS account: see
+[Run it without AWS](#run-it-without-aws).
 
 ## How it works
 
