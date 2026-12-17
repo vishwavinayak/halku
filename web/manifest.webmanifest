@@ -1,6 +1,6 @@
 {
-  "name": "पाला अलर्ट",
-  "short_name": "पाला अलर्ट",
+  "name": "हल्कू",
+  "short_name": "हल्कू",
   "description": "पाला पड़ने से पहले हिंदी में बोलकर चेतावनी",
   "lang": "hi",
   "start_url": "/app.html",

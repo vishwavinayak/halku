@@ -17,7 +17,7 @@ function show(className, ...children) {
   scrollTo(0, 0);
 }
 const languageSwitch = () => languageButton((next) => key && call("PUT", "/me/language", { key, body: { lang: next } }));
-const header = () => h("header", { class: "bar" }, h("p", { class: "wordmark" }, pick("पाला अलर्ट", "Pala Alert")), languageSwitch());
+const header = () => h("header", { class: "bar" }, h("p", { class: "wordmark" }, pick("हल्कू", "Halku")), languageSwitch());
 
 /* Run an action from a button: block double taps, and say so if it fails. */
 async function press(button, action, busyText) {
@@ -167,7 +167,7 @@ function openAlert() {
     h("header", { class: "bar" },
       h("p", { class: alert.practice ? "tag" : "wordmark" }, alert.practice
         ? pick(`अभ्यास: ${nightName(alert.run_id)} की रात`, `Practice: night of ${nightName(alert.run_id)}`)
-        : pick("पाला अलर्ट", "Pala Alert")),
+        : pick("हल्कू", "Halku")),
       h("div", { class: "bar-tools" }, languageSwitch(), h("button", { class: "btn btn--small", onclick: home }, pick("बंद करें", "Close")))),
     h("h1", {}, pick(`${placeName(alert.village)} में आज रात पाला पड़ सकता है`, `Frost possible tonight in ${placeName(alert.village)}`)),
     h("p", { class: "reading" }, h("span", { class: "figure" }, degrees(alert.risk.low_c)), h("span", {}, pick("सबसे कम, हवा का तापमान", "lowest air temperature"))),

@@ -132,7 +132,7 @@ class Farmers:
         village, practice = VILLAGES[latest["village_id"]]["name"], is_practice(latest["run_id"])
         self.store.update_alert(latest["run_id"], latest["village_id"], farmer["farmer_id"],
                                 status="HELP", callback_phone=phone[-10:])
-        self.publish("Pala Alert: please call a farmer",
+        self.publish("Halku: please call a farmer",
                      f"{'PRACTICE. ' if practice else ''}A {farmer['crop']} farmer in {village} asked for a call "
                      f"about frost: {phone[-10:]}")
         return {}

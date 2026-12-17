@@ -108,8 +108,8 @@ class Night:
         silent = {a["village_id"] for a in alerts if a["status"] in ("SENT", "QUEUED", "UNDELIVERED")}
         summary = {"alerts": len(alerts), "will_irrigate": count("YES"), "need_help": count("HELP"),
                    "no_reply": count("SENT"), "not_notified": count("UNDELIVERED", "QUEUED")}
-        self.publish("Pala Alert: tonight's summary", "\n".join([
-            f"Pala Alert for the night of {event['night']}" + (" (REPLAY of past data)" if event["replay"] else ""),
+        self.publish("Halku: tonight's summary", "\n".join([
+            f"Halku for the night of {event['night']}" + (" (REPLAY of past data)" if event["replay"] else ""),
             f"High frost risk: {at(risk.HIGH)}",
             f"Could not be checked: {at(risk.UNKNOWN)}", "",
             f"Farmers alerted: {summary['alerts']}",

@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Pala Alert - spoken Hindi frost warnings for farmers
+Description: Halku - spoken Hindi frost warnings for farmers
 
 Parameters:
   CoordinatorEmail:
@@ -77,7 +77,7 @@ Resources:
   PushKey:
     Type: AWS::KMS::Key
     Properties:
-      Description: Pala Alert web push (VAPID) signing key
+      Description: Halku web push (VAPID) signing key
       KeySpec: ECC_NIST_P256
       KeyUsage: SIGN_VERIFY
       PendingWindowInDays: 7
@@ -92,7 +92,7 @@ Resources:
   WebApp:
     Type: AWS::Amplify::App
     Properties:
-      Name: pala-alert
+      Name: halku
       Platform: WEB
 
   WebBranch:

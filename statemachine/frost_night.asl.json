@@ -1,5 +1,5 @@
 {
-  "Comment": "Pala Alert: check frost risk, alert farmers by voice, and follow up until someone responds",
+  "Comment": "Halku: check frost risk, alert farmers by voice, and follow up until someone responds",
   "StartAt": "Prepare",
   "States": {
     "Prepare": {

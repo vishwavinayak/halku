@@ -1,6 +1,9 @@
-# Pala Alert ❄️
+# Halku ❄️
 
-Frost ("pala") can ruin a mustard or potato crop in one night. Pala Alert warns farmers that evening, out loud, in Hindi
+In Premchand's story *Poos Ki Raat* ("A Winter Night"), a poor farmer named Halku guards his field alone on a freezing
+night. This app keeps watch instead.
+
+Frost ("pala") can ruin a mustard or potato crop in one night. Halku warns farmers that evening, out loud, in Hindi
 or English, and follows up until someone answers.
 
 Every day at 5 PM IST it checks the overnight forecast for each town and corrects it with
@@ -33,7 +36,7 @@ Farmer app and KVK dashboard (Amplify Hosting)
 ## Does it work? We checked against real weather stations
 
 On the night of 16 January 2023 the forecast said Churu would fall to 5.0°C. The weather station there recorded -2.7°C.
-Forecast models can miss badly on exactly the nights that matter, so Pala Alert corrects them for each town with station records.
+Forecast models can miss badly on exactly the nights that matter, so Halku corrects them for each town with station records.
 
 We learned the correction from two winters, then tested it on **2022-23, the winter of the January 2023 frost, which it
 had never seen** (882 nights, 13 stations):
@@ -42,7 +45,7 @@ had never seen** (882 nights, 13 stations):
 |---|---|---|---|
 | Our first rule | 6 of 59 | 12 | 12 |
 | Forecast, uncorrected, same cut-off | 41 of 59 | 124 | 80 |
-| **Pala Alert** | **50 of 59** | 131 | 94 |
+| **Halku** | **50 of 59** | 131 | 94 |
 
 Frost can form on leaves once the air is at about 4°C. The data, method and limits are in [calibration](calibration/README.md),
 and a test recomputes these numbers.

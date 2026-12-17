@@ -19,7 +19,7 @@ const choice = (night, text) => h("button", { class: "btn btn--small", "data-nig
 const column = (text, number) => h("th", { scope: "col", class: number && "number" }, text);
 
 root.replaceChildren(
-  h("header", { class: "bar" }, h("p", { class: "wordmark" }, pick("पाला अलर्ट, KVK", "Pala Alert for KVK staff")),
+  h("header", { class: "bar" }, h("p", { class: "wordmark" }, pick("हल्कू, KVK", "Halku for KVK staff")),
     h("div", { class: "tools" }, choice(today(), pick("आज रात", "Tonight")), choice(REPLAY, pick("अभ्यास: 16 जनवरी 2023", "Replay: 16 January 2023")), languageButton())),
   h("div", {}, title, summary),
   h("div", { class: "board" },

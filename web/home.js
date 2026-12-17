@@ -25,7 +25,7 @@ const hand = h("span", { class: "hand" });
 plot.append(at(h("span", { class: "zone-label" }, "Frost possible below 4°C"), 0, y(4)), ...dots, lowest, hand);
 $("story").append(
   h("p", { class: "hours" }, ...[["5 PM", 0], ["9 PM", 4], ["1 AM", 8], ["5 AM", 12], ["8:30 AM", 15.5]].map(([text, hour]) => at(h("span", {}, text), (hour / HOURS) * 100, 0))),
-  h("p", { class: "key" }, h("span", { class: "key-forecast" }, `Forecast, low ${show(night.forecast_low_c)}`), h("span", { class: "key-ours" }, `Pala Alert, low ${show(night.corrected_low_c)}`), h("span", { class: "key-station" }, "Churu weather station")));
+  h("p", { class: "key" }, h("span", { class: "key-forecast" }, `Forecast, low ${show(night.forecast_low_c)}`), h("span", { class: "key-ours" }, `Halku, low ${show(night.corrected_low_c)}`), h("span", { class: "key-station" }, "Churu weather station")));
 
 /* The phone: the same alert, voice and words the app uses */
 const WORDS = {

@@ -27,7 +27,7 @@ def spoken_temperature_en(celsius):
 def alert_speech(lang, village, crop, low, practice=False):
     if lang == "en":
         return (
-            "Namaste. " + ("This is only a practice message. " if practice else "This is a Pala Alert. ")
+            "Namaste. " + ("This is only a practice message. " if practice else "This is a frost warning from Halku. ")
             + f"Frost is possible in {village['name']} tonight. "
             f"The air may fall to {spoken_temperature_en(low)}, and leaves get colder than the air. "
             f"Your {CROPS_EN[crop]} crop could be damaged. "
@@ -35,7 +35,7 @@ def alert_speech(lang, village, crop, low, practice=False):
             "If you will water, press the yellow button. If you need help, press the phone button."
         )
     return (
-        "राम राम जी। " + ("यह सिर्फ़ अभ्यास का संदेश है। " if practice else "यह पाला अलर्ट है। ")
+        "राम राम जी। " + ("यह सिर्फ़ अभ्यास का संदेश है। " if practice else "यह हल्कू की पाला चेतावनी है। ")
         + f"आज रात {village['name_hi']} में पाला पड़ने की संभावना है। "
         f"हवा का तापमान {spoken_temperature(low)} तक जा सकता है, और पत्ते हवा से भी ज़्यादा ठंडे हो जाते हैं। "
         f"आपकी {CROPS[crop]} की फसल को नुकसान हो सकता है। "

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export SAM_CLI_TELEMETRY=0 PYTHONWARNINGS=ignore
-STACK=pala-alert
+STACK=pala-alert  # The first working name. Renaming a stack would rebuild everything.
 REGION="$(aws configure get region)"
 
 python3.12 -m unittest discover -s tests
