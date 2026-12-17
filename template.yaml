@@ -64,7 +64,7 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
-      DefaultRouteSettings: { ThrottlingBurstLimit: 50, ThrottlingRateLimit: 25 }
+      DefaultRouteSettings: { ThrottlingBurstLimit: 20, ThrottlingRateLimit: 5 }  # Caps what misuse could cost.
       CorsConfiguration:
         AllowOrigins:
           - !Sub "https://main.${WebApp.DefaultDomain}"
