@@ -3,7 +3,7 @@
   "short_name": "पाला अलर्ट",
   "description": "पाला पड़ने से पहले हिंदी में बोलकर चेतावनी",
   "lang": "hi",
-  "start_url": "/",
+  "start_url": "/app.html",
   "display": "standalone",
   "background_color": "#f5f1ea",
   "theme_color": "#f5f1ea",

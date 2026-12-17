@@ -124,7 +124,7 @@ function tonightPanel() {
       : pick("अभी का अनुमान। शाम 5 बजे फिर जाँच होगी।", "Early estimate. Checked again at 5 PM.")));
 }
 function home() {
-  if (location.hash) history.replaceState(null, "", "/");
+  if (location.hash) history.replaceState(null, "", "/app.html");
   const waiting = me.alert && !["YES", "HELP"].includes(me.alert.status);
   const practise = async () => {
     const { notified } = await call("POST", "/me/practice", { key });

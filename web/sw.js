@@ -32,8 +32,8 @@ self.addEventListener("push", (event) => event.waitUntil(showAlert()));
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil((async () => {
-    const [open] = await self.clients.matchAll({ type: "window" });
-    if (!open) return self.clients.openWindow("/#alert");
+    const open = (await self.clients.matchAll({ type: "window" })).find((tab) => new URL(tab.url).pathname === "/app.html");
+    if (!open) return self.clients.openWindow("/app.html#alert");
     open.postMessage("open-alert");
     return open.focus();
   })());

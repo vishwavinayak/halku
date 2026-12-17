@@ -1,6 +1,12 @@
 import "./config.js";
 
-/* Language */
+/* Language. A link can choose it with ?lang=en, which is then remembered and dropped from the address. */
+const address = new URL(location.href), asked = address.searchParams.get("lang");
+if (asked) {
+  localStorage.setItem("lang", asked);
+  address.searchParams.delete("lang");
+  history.replaceState(null, "", address);
+}
 export const lang = localStorage.getItem("lang") === "en" ? "en" : "hi";
 document.documentElement.lang = lang;
 export const pick = (hi, en) => (lang === "hi" ? hi : en);
