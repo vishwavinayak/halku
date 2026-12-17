@@ -1,0 +1,96 @@
+/* Hallmark · shape: stage then evidence · genre: modern-minimal · theme: Furrow, the app's own tokens · job: try it, the action in the hero
+ * nav: wordmark and two links · footer: sources · signature: a real frost night plays from 5 PM to 8:30 AM beside the phone that rang · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V4 · weakest: H, the phone and the night compete by design */
+@import url("./tokens.css");
+@import url("./base.css");
+@import url("./controls.css");
+
+:root { --container: 1240px; --text-hero: clamp(2.5rem, 5.2vw, 4.25rem); --text-section: clamp(1.75rem, 3.2vw, 2.5rem); --text-big: clamp(1.75rem, 3.8vw, 3rem); --phone: 340px; }
+body { font-size: 1.125rem; line-height: 1.5; }
+h2 { line-height: 1.1; max-width: 22ch; }
+h3 { font-size: var(--text-lg); }
+.lead { font-size: var(--text-lg); color: var(--color-muted); }
+
+/* Hero: the night */
+.hero { background: var(--color-night); color: var(--color-frost); padding-bottom: var(--space-xl); }
+.hero :focus-visible { outline-color: var(--color-accent); }
+.top { display: flex; align-items: center; justify-content: space-between; min-height: 72px; }
+.top nav { display: flex; gap: var(--space-lg); }
+.top a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 0.3em; }
+.top a:hover { color: var(--color-accent); }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) var(--phone); grid-template-rows: auto 1fr; gap: var(--space-lg) var(--space-2xl); }
+.pitch { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); }
+.pitch h1 { font-size: var(--text-hero); line-height: 1; max-width: 14ch; }
+.pitch .lead { color: var(--color-frost-muted); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding-top: var(--space-xs); }
+
+.night-story { margin: 0; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.night-story figcaption { font-size: var(--text-lg); font-weight: 600; min-height: 3em; display: flex; align-items: flex-end; max-width: 52ch; line-height: 1.35; }
+.plot { --played: 100; position: relative; height: 15rem; border-bottom: 1px solid var(--color-night-rule); }
+.plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.frost-zone { fill: var(--color-night-2); }
+.drawn { clip-path: polygon(0 -10%, calc(var(--played) * 1px) -10%, calc(var(--played) * 1px) 110%, 0 110%); }
+.line { fill: none; stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.line--forecast { stroke: var(--color-frost-muted); stroke-dasharray: 2 7; stroke-linecap: round; }
+.line--ours { stroke: var(--color-accent); }
+.plot span { position: absolute; }
+.zone-label { padding: var(--space-2xs) var(--space-xs); color: var(--color-frost-muted); font-size: 1rem; line-height: 1.3; }
+.plot .dot { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--color-frost); box-shadow: 0 0 0 4px var(--color-night); transition: opacity var(--dur-short) var(--ease-out); }
+.plot .lowest { right: 0; padding: 0; border-top: 4px solid var(--color-frost); white-space: nowrap; line-height: 1.3; transition: opacity var(--dur-long) var(--ease-out); }
+.lowest strong { font-size: var(--text-2xl); }
+.is-hidden { opacity: 0; }
+.plot .hand { left: 0; top: 0; width: 100%; height: 100%; border-left: 2px solid var(--color-accent); transform: translateX(calc(var(--played) * 1%)); opacity: 0; }
+.plot.is-playing { overflow-x: clip; }
+.plot.is-playing .hand { opacity: 1; }
+.hours { position: relative; height: 1.6em; font-size: 1rem; color: var(--color-frost-muted); }
+.hours span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.hours span:first-child { transform: none; } .hours span:last-child { transform: translateX(-100%); }
+.key { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); font-size: 1rem; }
+.key span::before { content: ""; display: inline-block; width: 24px; margin-inline-end: var(--space-xs); vertical-align: middle; border-top: 3px solid var(--color-accent); }
+.key .key-forecast::before { border-top: 3px dotted var(--color-frost-muted); }
+.key .key-station::before { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--color-frost); }
+
+/* The phone */
+.phone { grid-column: 2; grid-row: 1 / span 2; align-self: center; display: flex; flex-direction: column; gap: var(--space-md); min-height: 37rem; padding: var(--space-lg) var(--space-md); border: 8px solid var(--color-ink); border-radius: 36px; background: var(--color-night); color: var(--color-frost); box-shadow: 0 0 0 1px var(--color-night-rule), var(--shadow-lift); }
+.phone h2 { font-size: var(--text-3xl); line-height: 1.15; }
+.phone-bar { display: flex; align-items: center; justify-content: space-between; }
+.phone .player { font-size: var(--text-xl); }
+.phone > .btn--primary, .phone > .done { margin-top: auto; }
+.phone .btn--primary { min-height: 64px; font-size: var(--text-lg); }
+.phone.is-ringing { animation: ring 900ms var(--ease-in-out); }
+@keyframes ring { 0%, 100% { transform: none; } 10%, 30%, 50%, 70% { transform: translateX(-6px) rotate(-1.2deg); } 20%, 40%, 60%, 80% { transform: translateX(6px) rotate(1.2deg); } }
+
+/* Evidence */
+.section { padding-block: var(--section-gap-s); }
+.tested { display: grid; gap: var(--space-md); }
+.proof { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: end; padding-top: var(--space-lg); }
+.bars { width: 100%; border-collapse: collapse; }
+.bars caption { text-align: start; padding-bottom: var(--space-sm); font-weight: 600; }
+.bars th { width: 11rem; text-align: start; font-weight: 400; padding: var(--space-xs) var(--space-md) var(--space-xs) 0; line-height: 1.2; }
+.bars td { padding-block: var(--space-xs); } .bars .num { width: 3.5rem; text-align: end; font-size: var(--text-3xl); font-weight: 700; line-height: 1; }
+.bar-fill { display: block; height: 44px; background: linear-gradient(to right, var(--fill, var(--color-muted)) calc(var(--share) * 100%), var(--color-paper-3) 0); }
+.ours { --fill: var(--color-accent); } .ours th { font-weight: 700; }
+.field-report { background: var(--color-mustard); padding-block: var(--section-gap-s); }
+.field-report .container { display: grid; gap: var(--space-lg); }
+.big { font-size: var(--text-big); font-weight: 700; line-height: 1.12; max-width: 26ch; text-wrap: balance; }
+.evening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--space-2xl); }
+.evening ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-ink); }
+.evening li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-md); border-bottom: 1px solid var(--color-rule); }
+.evening time { font-size: var(--text-xl); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.desk { display: grid; gap: var(--space-xl); padding-top: 0; }
+.desk div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }
+.desk img { width: 100%; border: 1px solid var(--color-ink); border-radius: var(--radius-card); }
+.limits { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--space-2xl); padding-top: 0; }
+.limits ul { margin: 0; padding-inline-start: 1.1em; } .limits li { padding-bottom: var(--space-sm); max-width: 60ch; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm) var(--space-xl); padding-block: var(--space-lg) var(--space-xl); font-size: 1rem; color: var(--color-muted); }
+
+@media (max-width: 60rem) {
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--space-xl); }
+  .phone { grid-column: auto; grid-row: auto; order: 3; width: 100%; max-width: 360px; justify-self: center; }
+  .proof, .evening, .limits { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+}
+@media (max-width: 40rem) {
+  .actions .btn { width: 100%; }
+  .evening li { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
+  .bars th { width: 7.5rem; } .plot { height: 13rem; }
+}

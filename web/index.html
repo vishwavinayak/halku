@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pala Alert: the phone rings before the frost</title>
+  <meta name="description" content="Spoken frost warnings in Hindi for farmers in Rajasthan and Haryana, corrected with real weather station records.">
+  <meta name="theme-color" content="#0e2338">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/home.css">
+  <script type="module" src="/home.js"></script>
+</head>
+<body>
+<div class="hero">
+  <header class="container top">
+    <p class="wordmark">Pala Alert</p>
+    <nav aria-label="Main"><a href="/kvk.html?lang=en">Dashboard</a><a href="/app.html?lang=en">Farmer app</a></nav>
+  </header>
+  <main class="container stage">
+    <div class="pitch">
+      <h1>The phone rings before the frost</h1>
+      <p class="lead">Spoken Hindi warnings at 5 PM, while farmers can still act.</p>
+      <div class="actions">
+        <button class="btn btn--primary" id="play">Play a real frost night</button>
+        <a class="btn btn--night" href="/app.html?lang=en">Open the farmer app</a>
+      </div>
+    </div>
+    <section class="phone" id="phone" aria-label="The alert a farmer receives"></section>
+    <figure class="night-story" id="story">
+      <figcaption id="caption">Churu, Rajasthan, 16 January 2023. The forecast said 5.0°C. The station recorded −2.7°C.</figcaption>
+      <div class="plot" id="plot" role="img" aria-label="Churu, 16 January 2023. Forecast low 5.0°C, Pala Alert 3.1°C, station low −2.7°C."></div>
+    </figure>
+  </main>
+</div>
+
+<section class="container section tested">
+  <h2>Tested on the frost winter of 2023</h2>
+  <p class="lead">It learned from two other winters. Then it faced 2022-23, which it had never seen: 882 nights at 13 weather stations.</p>
+  <div class="proof">
+    <table class="bars">
+      <caption>Nights at 2°C or colder that got a warning, out of 59</caption>
+      <tbody>
+        <tr style="--share: 0.102"><th scope="row">Our first rule</th><td><span class="bar-fill"></span></td><td class="num">6</td></tr>
+        <tr style="--share: 0.695"><th scope="row">Forecast, uncorrected</th><td><span class="bar-fill"></span></td><td class="num">41</td></tr>
+        <tr class="ours" style="--share: 0.847"><th scope="row">Pala Alert</th><td><span class="bar-fill"></span></td><td class="num">50</td></tr>
+      </tbody>
+    </table>
+    <p>It sent 131 alerts. Of those, 94 fell on nights at 4°C or colder, when frost can form on leaves. It still missed nine of the coldest nights.</p>
+  </div>
+</section>
+
+<section class="field-report">
+  <div class="container">
+    <p class="big">In January 2023, one Haryana district reported frost losses on 87,000 of its 95,000 hectares of mustard.</p>
+    <p>Ajay Kumar grows eight acres in Israna village. Kumar told reporters that up to 60 per cent was lost in three days. Source: <a href="https://www.tribuneindia.com/news/haryana/frost-damages-90-mustard-in-mahendragarh-471990/amp">The Tribune, 20 January 2023</a></p>
+  </div>
+</section>
+
+<section class="container section evening">
+  <h2>One evening, start to finish</h2>
+  <ol>
+    <li><time>5:00 PM</time><div><h3>Check every town</h3><p>EventBridge starts Step Functions. Lambda fetches tonight’s forecast and corrects it for each town.</p></div></li>
+    <li><time>5:01 PM</time><div><h3>Ring and speak</h3><p>The phone gets a notification. Amazon Polly reads the warning in Hindi or English.</p></div></li>
+    <li><time>5:30 PM</time><div><h3>Remind once</h3><p>Farmers who have not answered get one more notification.</p></div></li>
+    <li><time>6:00 PM</time><div><h3>Hand over to people</h3><p>The local farm science centre (KVK) sees who wants help and who never replied.</p></div></li>
+  </ol>
+</section>
+
+<section class="container section desk">
+  <div><h2>The KVK sees who needs a call</h2><p class="lead">Every town, its night and its farmers’ answers, on one screen.</p><a class="btn" href="/kvk.html?lang=en&amp;night=2023-01-16-replay">Open the dashboard</a></div>
+  <img src="/kvk-replay.jpg" width="1440" height="900" loading="lazy" alt="The KVK dashboard replaying 16 January 2023, with five towns listed beside a map">
+</section>
+
+<section class="container section limits">
+  <h2>What it cannot do yet</h2>
+  <ul>
+    <li>It has not been used by farmers. The advice needs a KVK expert’s approval first.</li>
+    <li>Past nights were scored on archived forecasts, which can be better than a live 5 PM one.</li>
+    <li>A weather station is not your field. Low ground can be colder.</li>
+  </ul>
+</section>
+
+<footer class="container foot">
+  <p>Station records: NOAA Integrated Surface Database. Forecasts: Open-Meteo. Watering advice: <a href="https://www.fao.org/4/y7223e/y7223e0d.htm">FAO frost manual</a>.</p>
+  <p>Built on AWS for Winter Hacks 2026.</p>
+</footer>
+</body>
+</html>
