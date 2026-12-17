@@ -3,8 +3,9 @@
 Frost ("pala") can ruin a mustard or potato crop in one night. Pala Alert warns farmers that evening, out loud, in Hindi
 or English, and follows up until someone answers.
 
-Every day at 5 PM IST it checks the overnight forecast for each village. If frost is likely, each enrolled farmer's phone
-gets a notification that opens a full-screen alert with a spoken message and two big buttons: "I will irrigate" and
+Every day at 5 PM IST it checks the overnight forecast for each town and corrects it with
+real weather station records. If frost is possible, each enrolled farmer's phone
+gets a notification that opens a full-screen alert with a spoken message and two big buttons: "I will water" and
 "Talk to the KVK". Farmers who stay silent get a reminder. Staff at the local Krishi Vigyan Kendra (KVK) follow the
 answers live.
 
@@ -14,7 +15,7 @@ answers live.
 ```
 EventBridge Scheduler (5 PM IST)
   -> Step Functions
-       check every village   Lambda + Open-Meteo -> DynamoDB
+       check every town      Lambda + Open-Meteo -> DynamoDB
        alert farmers         Lambda, signed by KMS -> Web Push -> phone
        wait, then remind     anyone who has not answered
        tell the coordinator  SNS email
@@ -29,24 +30,38 @@ Farmer app and KVK dashboard (Amplify Hosting)
 - **No Python dependencies** beyond what Lambda already provides, and no frontend build step.
 - **Almost free when idle:** everything is pay-per-use except the KMS signing key, about $1 a month.
 
-## Frost rule
+## Does it work? We checked against real weather stations
 
-Frost forms on cold, clear, still nights. For 6 PM to 8 AM:
+On the night of 16 January 2023 the forecast said Churu would fall to 5.0°C. The weather station there recorded -2.7°C.
+Forecast models can miss badly on exactly the nights that matter, so Pala Alert corrects them for each town with station records.
 
-| Level | Rule |
-|---|---|
-| HIGH | air at or below 2°C or ground at or below 0°C, with average wind under 8 km/h and cloud under 30% |
-| MEDIUM | just as cold but windy or cloudy, or air at or below 4°C on a clear, calm night |
-| UNKNOWN | the forecast could not be read; reported to the coordinator, never treated as safe |
+We learned the correction from two winters, then tested it on **2022-23, the winter of the January 2023 frost, which it
+had never seen** (882 nights, 13 stations):
 
-This is a heuristic, not an official forecast. Weather models average over several kilometres and can miss local frost.
-The farming advice in `src/pala/messages.py` needs review by a KVK before real use.
+| | Severe nights caught (2°C or colder) | Alerts sent | Of those, 4°C or colder |
+|---|---|---|---|
+| Our first rule | 6 of 59 | 12 | 12 |
+| Forecast, uncorrected, same cut-off | 41 of 59 | 124 | 80 |
+| **Pala Alert** | **50 of 59** | 131 | 94 |
+
+Frost can form on leaves once the air is at about 4°C. The data, method and limits are in [calibration](calibration/README.md),
+and a test recomputes these numbers.
+
+An alert goes out when the corrected low is 5°C or colder. If a forecast cannot be read, the town is reported to the
+coordinator as "could not be checked", never as safe.
+
+## What it cannot do yet
+
+- No farmer has used it. The advice in `src/pala/messages.py` needs a KVK expert's approval before real use.
+- It advises light watering of dry soil before dark. Smoke is left out on purpose: the
+  [FAO frost manual](https://www.fao.org/4/y7223e/y7223e0d.htm) does not recommend it.
+- A weather station is not a field. Low ground can be colder.
 
 ## Run it without AWS
 
 ```bash
 python3.12 scripts/dev.py --replay             # the whole app at http://localhost:8080, with live weather
-python3.12 scripts/replay.py 2024-12-14        # frost risk for a real past night
+python3.12 scripts/replay.py 2023-01-16        # frost risk for a real past night
 python3.12 -m unittest discover -s tests       # runs the real workflow file with in-memory services
 ```
 
@@ -61,4 +76,4 @@ aws login
 scripts/deploy.sh
 ```
 
-To replay a frost night for everyone enrolled, start the state machine with `{"date": "2024-12-14", "wait_seconds": 30}`.
+To replay a frost night for everyone enrolled, start the state machine with `{"date": "2023-01-16", "wait_seconds": 30}`.
