@@ -173,8 +173,7 @@ function openAlert() {
     h("p", { class: "reading" }, h("span", { class: "figure" }, degrees(alert.risk.field_low_c)), h("span", {}, pick("ज़मीन के पास", "near the ground"))),
     nightLine(alert.risk.hourly_ground_c),
     player(alert.audio_url),
-    h("ol", { class: "steps" }, h("li", {}, pick("आज शाम हल्की सिंचाई करें", "Irrigate lightly this evening")),
-      h("li", {}, pick("आधी रात के बाद मेड़ पर धुआँ करें", "Make smoke along the field edge after midnight"))),
+    h("p", { class: "todo" }, pick("मिट्टी सूखी है तो अँधेरे से पहले हल्की सिंचाई करें", "If the soil is dry, water lightly before dark")),
     h("div", { class: "answers", "aria-live": "polite" }, answers(alert)));
 }
 function nightName(run_id) {
@@ -206,10 +205,10 @@ function answers(alert) {
   });
   const help = h("button", { class: "btn btn--big btn--night", onclick: send("HELP") }, icon("phone"), pick("KVK से बात", "Talk to the KVK"));
   if (alert.status === "YES") {
-    return [h("p", { class: "done" }, icon("check"), pick("जवाब दर्ज हो गया। आज शाम सिंचाई करें।", "Answer saved. Irrigate this evening.")), help];
+    return [h("p", { class: "done" }, icon("check"), pick("जवाब दर्ज हो गया। अँधेरे से पहले सिंचाई कर लें।", "Answer saved. Water before dark.")), help];
   }
   if (alert.status === "HELP") return helpPanel();
-  return [h("button", { class: "btn btn--primary btn--big", onclick: send("YES") }, icon("check"), pick("सिंचाई करूँगा", "I will irrigate")), help];
+  return [h("button", { class: "btn btn--primary btn--big", onclick: send("YES") }, icon("check"), pick("सिंचाई करूँगा", "I will water")), help];
 }
 function helpPanel() {
   const input = h("input", { id: "phone", type: "tel", inputmode: "numeric", autocomplete: "tel-national", required: true, maxlength: 14 });

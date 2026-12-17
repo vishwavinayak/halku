@@ -1,5 +1,7 @@
 """What the farmer hears, as fixed text. Nothing here is AI-generated at run time.
 
+Wet soil holds more of the day's heat. Smoke is left out on purpose: the FAO frost manual does not recommend it.
+
 The farming advice must be reviewed by a KVK or an agronomist before real use.
 """
 LANGUAGES = {"hi": "hi-IN", "en": "en-IN"}  # Amazon Polly's Kajal voice speaks both.
@@ -22,21 +24,21 @@ def spoken_temperature_en(celsius):
     return f"{number} below zero" if degrees < 0 else number
 
 
-def alert_speech(lang, village, crop, field_low, practice=False):
+def alert_speech(lang, village, crop, low, practice=False):
     if lang == "en":
         return (
             "Namaste. " + ("This is only a practice message. " if practice else "This is a Pala Alert. ")
-            + f"Frost is likely in {village['name']} tonight. "
-            f"Near the ground it may reach {spoken_temperature_en(field_low)}. "
+            + f"Frost is possible in {village['name']} tonight. "
+            f"The air may fall to {spoken_temperature_en(low)}, and leaves get colder than the air. "
             f"Your {CROPS_EN[crop]} crop could be damaged. "
-            "Irrigate the field lightly this evening. After midnight, make smoke along the edge of the field. "
-            "If you will irrigate, press the yellow button. If you need help, press the phone button."
+            "If the soil is dry, water the field lightly now, before dark. "
+            "If you will water, press the yellow button. If you need help, press the phone button."
         )
     return (
         "राम राम जी। " + ("यह सिर्फ़ अभ्यास का संदेश है। " if practice else "यह पाला अलर्ट है। ")
         + f"आज रात {village['name_hi']} में पाला पड़ने की संभावना है। "
-        f"ज़मीन के पास तापमान {spoken_temperature(field_low)} तक जा सकता है। "
+        f"हवा का तापमान {spoken_temperature(low)} तक जा सकता है, और पत्ते हवा से भी ज़्यादा ठंडे हो जाते हैं। "
         f"आपकी {CROPS[crop]} की फसल को नुकसान हो सकता है। "
-        "आज शाम खेत में हल्की सिंचाई करें। आधी रात के बाद खेत की मेड़ पर धुआँ करें। "
+        "अगर मिट्टी सूखी है, तो अँधेरा होने से पहले अभी हल्की सिंचाई कर लें। "
         "अगर आप सिंचाई करेंगे, तो पीला बटन दबाएँ। मदद चाहिए, तो फ़ोन वाला बटन दबाएँ।"
     )
