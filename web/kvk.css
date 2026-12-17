@@ -1,0 +1,29 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Furrow (deal 2/3, seed mobile-app-hindi-speaking-farmers-da27), in Anek Devanagari with a mustard accent
+ * nav: top bar, wordmark, night and language · signature: the night line, one per village · states: loading, not checked yet, error, full
+ * axes: light/grotesk-sans/warm · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the map stays quiet so the ledger leads */
+@import url("./app.css");
+
+#kvk { max-width: 76rem; margin-inline: auto; padding: var(--space-sm) var(--gutter) var(--space-xl); display: grid; gap: var(--space-lg); }
+#kvk .bar { flex-wrap: wrap; }
+.tools { display: flex; gap: var(--space-xs); flex-wrap: wrap; }
+.btn[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+#kvk h1 { font-size: var(--text-3xl); line-height: 1.2; max-width: none; }
+.summary { color: var(--color-muted); }
+.board { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+.sheet { overflow-x: auto; background: var(--color-sheet); border: 1px solid var(--color-ink); border-radius: var(--radius-card); }
+table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+th, td { padding: var(--space-sm); text-align: start; border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
+thead th { border-color: var(--color-ink); color: var(--color-muted); font-weight: 600; line-height: 1.2; }
+tbody th strong { display: block; font-size: var(--text-lg); line-height: 1.2; } tbody th span { font-weight: 400; color: var(--color-muted); white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+.number { text-align: end; font-variant-numeric: tabular-nums; } td.number { font-size: var(--text-lg); font-weight: 600; }
+.level { display: inline-block; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-pill); border: 1px solid var(--color-ink); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.level--HIGH { background: var(--color-night); color: var(--color-frost); } .level--MEDIUM { background: var(--color-accent); }
+.level--LOW { background: var(--color-green-soft); } .level--UNKNOWN { background: var(--color-paper-2); }
+.night-cell { display: flex; align-items: center; gap: var(--space-sm); } .night-cell strong { min-width: 3.2em; text-align: end; }
+.night-cell .night { width: 7rem; } .night-cell .night-plot { height: 2.75rem; } .night-cell .night-temp { stroke-width: 2; }
+.map { height: 30rem; border: 1px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-3); font-family: var(--font-body); isolation: isolate; }
+.map .leaflet-tile-pane { filter: grayscale(1) contrast(0.85) brightness(1.08); }
+.pin { display: grid; place-items: center; border-radius: var(--radius-pill); border: 1px solid var(--color-ink); font-size: 1rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+@media (max-width: 64rem) { .board { grid-template-columns: minmax(0, 1fr); } .map { height: 22rem; } }
