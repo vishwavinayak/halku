@@ -1,0 +1,269 @@
+{
+  "trained_on": 1651,
+  "tested_on_winter": "2022-23",
+  "alert_at_c": 5.0,
+  "typical_error_c": {
+    "forecast": 1.72,
+    "corrected": 1.2
+  },
+  "first_rule": {
+    "nights": 882,
+    "alerts": 12,
+    "alerts_on_frost_nights": 12,
+    "frost_nights": 135,
+    "severe_nights": 59,
+    "severe_caught": 6
+  },
+  "corrected": {
+    "nights": 882,
+    "alerts": 131,
+    "alerts_on_frost_nights": 94,
+    "frost_nights": 135,
+    "severe_nights": 59,
+    "severe_caught": 50
+  },
+  "forecast_same_cutoff": {
+    "nights": 882,
+    "alerts": 124,
+    "alerts_on_frost_nights": 80,
+    "frost_nights": 135,
+    "severe_nights": 59,
+    "severe_caught": 41
+  },
+  "by_station": {
+    "Alwar": {
+      "first_rule": {
+        "nights": 66,
+        "alerts": 2,
+        "alerts_on_frost_nights": 2,
+        "frost_nights": 11,
+        "severe_nights": 5,
+        "severe_caught": 2
+      },
+      "corrected": {
+        "nights": 66,
+        "alerts": 11,
+        "alerts_on_frost_nights": 9,
+        "frost_nights": 11,
+        "severe_nights": 5,
+        "severe_caught": 5
+      }
+    },
+    "Amritsar": {
+      "first_rule": {
+        "nights": 71,
+        "alerts": 0,
+        "alerts_on_frost_nights": 0,
+        "frost_nights": 12,
+        "severe_nights": 4,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 71,
+        "alerts": 11,
+        "alerts_on_frost_nights": 8,
+        "frost_nights": 12,
+        "severe_nights": 4,
+        "severe_caught": 3
+      }
+    },
+    "Bikaner": {
+      "first_rule": {
+        "nights": 71,
+        "alerts": 1,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 15,
+        "severe_nights": 5,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 71,
+        "alerts": 5,
+        "alerts_on_frost_nights": 5,
+        "frost_nights": 15,
+        "severe_nights": 5,
+        "severe_caught": 3
+      }
+    },
+    "Churu": {
+      "first_rule": {
+        "nights": 69,
+        "alerts": 2,
+        "alerts_on_frost_nights": 2,
+        "frost_nights": 29,
+        "severe_nights": 21,
+        "severe_caught": 2
+      },
+      "corrected": {
+        "nights": 69,
+        "alerts": 17,
+        "alerts_on_frost_nights": 17,
+        "frost_nights": 29,
+        "severe_nights": 21,
+        "severe_caught": 15
+      }
+    },
+    "Ganganagar": {
+      "first_rule": {
+        "nights": 70,
+        "alerts": 1,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 4,
+        "severe_nights": 0,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 70,
+        "alerts": 10,
+        "alerts_on_frost_nights": 3,
+        "frost_nights": 4,
+        "severe_nights": 0,
+        "severe_caught": 0
+      }
+    },
+    "Hisar": {
+      "first_rule": {
+        "nights": 69,
+        "alerts": 1,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 16,
+        "severe_nights": 4,
+        "severe_caught": 1
+      },
+      "corrected": {
+        "nights": 69,
+        "alerts": 18,
+        "alerts_on_frost_nights": 12,
+        "frost_nights": 16,
+        "severe_nights": 4,
+        "severe_caught": 4
+      }
+    },
+    "Jaipur": {
+      "first_rule": {
+        "nights": 69,
+        "alerts": 0,
+        "alerts_on_frost_nights": 0,
+        "frost_nights": 1,
+        "severe_nights": 0,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 69,
+        "alerts": 4,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 1,
+        "severe_nights": 0,
+        "severe_caught": 0
+      }
+    },
+    "Karnal": {
+      "first_rule": {
+        "nights": 60,
+        "alerts": 1,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 3,
+        "severe_nights": 1,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 60,
+        "alerts": 6,
+        "alerts_on_frost_nights": 3,
+        "frost_nights": 3,
+        "severe_nights": 1,
+        "severe_caught": 1
+      }
+    },
+    "Ludhiana": {
+      "first_rule": {
+        "nights": 69,
+        "alerts": 1,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 4,
+        "severe_nights": 1,
+        "severe_caught": 1
+      },
+      "corrected": {
+        "nights": 69,
+        "alerts": 4,
+        "alerts_on_frost_nights": 3,
+        "frost_nights": 4,
+        "severe_nights": 1,
+        "severe_caught": 1
+      }
+    },
+    "Patiala": {
+      "first_rule": {
+        "nights": 70,
+        "alerts": 2,
+        "alerts_on_frost_nights": 2,
+        "frost_nights": 3,
+        "severe_nights": 1,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 70,
+        "alerts": 4,
+        "alerts_on_frost_nights": 3,
+        "frost_nights": 3,
+        "severe_nights": 1,
+        "severe_caught": 1
+      }
+    },
+    "Pilani": {
+      "first_rule": {
+        "nights": 67,
+        "alerts": 0,
+        "alerts_on_frost_nights": 0,
+        "frost_nights": 16,
+        "severe_nights": 7,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 67,
+        "alerts": 18,
+        "alerts_on_frost_nights": 12,
+        "frost_nights": 16,
+        "severe_nights": 7,
+        "severe_caught": 7
+      }
+    },
+    "Rohtak": {
+      "first_rule": {
+        "nights": 64,
+        "alerts": 1,
+        "alerts_on_frost_nights": 1,
+        "frost_nights": 4,
+        "severe_nights": 1,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 64,
+        "alerts": 3,
+        "alerts_on_frost_nights": 3,
+        "frost_nights": 4,
+        "severe_nights": 1,
+        "severe_caught": 1
+      }
+    },
+    "Sikar": {
+      "first_rule": {
+        "nights": 67,
+        "alerts": 0,
+        "alerts_on_frost_nights": 0,
+        "frost_nights": 17,
+        "severe_nights": 9,
+        "severe_caught": 0
+      },
+      "corrected": {
+        "nights": 67,
+        "alerts": 20,
+        "alerts_on_frost_nights": 15,
+        "frost_nights": 17,
+        "severe_nights": 9,
+        "severe_caught": 9
+      }
+    }
+  }
+}

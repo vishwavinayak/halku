@@ -1,0 +1,22 @@
+{
+  "base": 1.057,
+  "air": 0.549,
+  "ground": 0.31,
+  "stations": {
+    "Agra": 0.154,
+    "Alwar": -1.221,
+    "Amritsar": 0.717,
+    "Bikaner": 0.779,
+    "Churu": -0.598,
+    "Ganganagar": 0.628,
+    "Hisar": -0.826,
+    "Jaipur": 0.974,
+    "Karnal": -0.416,
+    "Ludhiana": 0.619,
+    "Patiala": 0.086,
+    "Pilani": -0.511,
+    "Rohtak": 0.978,
+    "Sikar": -1.363
+  },
+  "alert_at_c": 5.0
+}
