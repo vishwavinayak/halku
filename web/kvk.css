@@ -19,7 +19,7 @@ tbody th strong { display: block; font-size: var(--text-lg); line-height: 1.2; }
 tbody tr:last-child > * { border-bottom: 0; }
 .number { text-align: end; font-variant-numeric: tabular-nums; } td.number { font-size: var(--text-lg); font-weight: 600; }
 .level { display: inline-block; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-pill); border: 1px solid var(--color-ink); font-weight: 600; line-height: 1.2; white-space: nowrap; }
-.level--HIGH { background: var(--color-night); color: var(--color-frost); } .level--MEDIUM { background: var(--color-accent); }
+.level--HIGH { background: var(--color-night); color: var(--color-frost); }
 .level--LOW { background: var(--color-green-soft); } .level--UNKNOWN { background: var(--color-paper-2); }
 .night-cell { display: flex; align-items: center; gap: var(--space-sm); } .night-cell strong { min-width: 3.2em; text-align: end; }
 .night-cell .night { width: 7rem; } .night-cell .night-plot { height: 2.75rem; } .night-cell .night-temp { stroke-width: 2; }

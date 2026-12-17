@@ -9,6 +9,7 @@ from datetime import date, timedelta
 
 from fakes import FakePush, FakeTable, run_state_machine
 
+import fit
 from pala import forecast, risk
 from pala.farmer import BadRequest, Farmers, TooSoon, farmer_id_for
 from pala.night import Night, today
@@ -17,7 +18,7 @@ from pala.store import Store
 from pala.villages import VILLAGES
 
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/"
-RUN = "2024-12-14-replay"
+RUN = "2023-01-16-replay"
 
 
 def night_rows(air=10, ground=10, wind=3, cloud=5):
@@ -26,21 +27,21 @@ def night_rows(air=10, ground=10, wind=3, cloud=5):
 
 
 class RiskTest(unittest.TestCase):
-    def level(self, **kw):
-        return risk.score(night_rows(**kw))["level"]
+    def test_correction_is_applied_and_decides_the_alert(self):
+        night = risk.score(night_rows(air=5.0, ground=2.5), "Churu")
+        self.assertEqual((night["level"], night["forecast_low_c"], night["low_c"]), ("HIGH", 5.0, 4.0))
+        self.assertEqual(min(night["hourly_c"]), night["low_c"])
+        self.assertEqual(risk.score(night_rows(air=9, ground=8), "Churu")["level"], "LOW")
 
-    def test_levels(self):
-        self.assertEqual(self.level(air=2), "HIGH")
-        self.assertEqual(self.level(air=5, ground=0), "HIGH")
-        self.assertEqual(self.level(air=4), "MEDIUM")
-        self.assertEqual(self.level(air=4.1), "LOW")
+    def test_every_town_has_a_learned_correction(self):
+        for village in VILLAGES.values():
+            self.assertIn(village["station"], risk.CORRECTION["stations"])
 
-    def test_very_cold_but_windy_or_cloudy_is_never_low(self):
-        self.assertEqual(self.level(air=1, wind=8), "MEDIUM")
-        self.assertEqual(self.level(air=1, cloud=30), "MEDIUM")
-
-    def test_farmer_hears_the_ground_temperature_when_that_is_the_danger(self):
-        self.assertEqual(risk.score(night_rows(air=6, ground=-1.9))["field_low_c"], -1.9)
+    def test_published_results_match_the_recorded_nights(self):
+        """Anyone can check the numbers in the README: they are recomputed here from the saved station data."""
+        nights = [row for row in fit.load() if row["winter"] == fit.TEST_WINTER]
+        ours = fit.measure(nights, lambda row: fit.corrected(risk.CORRECTION, row) <= risk.CORRECTION["alert_at_c"])
+        self.assertEqual(ours, json.loads((fit.HERE / "results.json").read_text())["corrected"])
 
 
 class ForecastTest(unittest.TestCase):
@@ -126,7 +127,7 @@ class FlowTest(unittest.TestCase):
 
     def setUp(self):
         self.store, self.push, self.emails, self.spoken = Store(FakeTable()), FakePush(), [], []
-        self.cold, self.broken, self.fetches = {"fatehpur"}, set(), []
+        self.cold, self.broken, self.fetches = {"sikar"}, set(), []
 
         def publish(subject, body):
             self.emails.append(body)
@@ -142,15 +143,15 @@ class FlowTest(unittest.TestCase):
         self.fetches.append(village)
         if village in self.broken:
             raise forecast.ForecastError("no data")
-        return night_rows(ground=-1.4 if village in self.cold else 10)
+        return night_rows(air=-1, ground=-1) if village in self.cold else night_rows()
 
-    def join(self, name, village="fatehpur", notifications=True):
+    def join(self, name, village="sikar", notifications=True):
         farmer_id = farmer_id_for(self.app.join({"village_id": village, "crop": "mustard"})["key"])
         if notifications:
             self.app.subscribe(self.store.get_farmer(farmer_id), {"endpoint": ENDPOINT + name})
         return lambda: self.store.get_farmer(farmer_id)
 
-    def run_night(self, on_wait=lambda name: None, date="2024-12-14"):
+    def run_night(self, on_wait=lambda name: None, date="2023-01-16"):
         return run_state_machine(lambda p: getattr(self.night, p["task"])(p["input"]),
                                  {"date": date, "wait_seconds": 1}, on_wait)
 
@@ -172,7 +173,7 @@ class FlowTest(unittest.TestCase):
         self.assertIn("अभ्यास", self.spoken[0])
         self.assertIn("शून्य से 1 डिग्री नीचे", self.spoken[0])
         self.assertIn("REPLAY", self.emails[-1])
-        self.assertIn("follow up in: Fatehpur", self.emails[-1])
+        self.assertIn("follow up in: Sikar", self.emails[-1])
 
     def test_village_without_forecast_is_reported_not_hidden(self):
         self.broken = {"churu"}
@@ -190,8 +191,8 @@ class FlowTest(unittest.TestCase):
         self.run_night()
         self.app.set_language(farmer(), {"lang": "en"})
         self.assertEqual(self.app.home(farmer())["alert"]["lang"], "en")
-        self.assertIn("practice message. Frost is likely in Fatehpur tonight. Near the ground it may reach 1 degree "
-                      "below zero. Your mustard", self.spoken[-1])
+        self.assertIn("practice message. Frost is possible in Sikar tonight. The air may fall to 1 degree below "
+                      "zero, and leaves get colder than the air. Your mustard", self.spoken[-1])
         with self.assertRaises(BadRequest):
             self.app.set_language(farmer(), {"lang": "fr"})
 
@@ -204,31 +205,29 @@ class FlowTest(unittest.TestCase):
     def test_moving_village_keeps_notifications_and_leaving_removes_everything(self):
         farmer = self.join("a")
         self.app.change(farmer(), {"village_id": "hisar", "crop": "potato"})
-        self.assertEqual(self.store.farmers_in("fatehpur"), [])
+        self.assertEqual(self.store.farmers_in("sikar"), [])
         self.assertEqual(farmer()["push_endpoint"], ENDPOINT + "a")
         self.app.leave(farmer())
         self.assertEqual((farmer(), self.store.farmers_in("hisar"), self.store.table.items), (None, [], {}))
 
-    def test_practice_is_marked_limited_and_works_outside_the_cold_towns(self):
-        self.cold = {"churu"}
-        farmer = self.join("a", "hisar")
+    def test_practice_is_marked_and_limited(self):
+        farmer = self.join("a")
         self.assertTrue(self.app.practise(farmer())["notified"])
-        alert = self.app.home(farmer())["alert"]
-        self.assertEqual((alert["practice"], alert["village"]["name"]), (True, "Churu"))
+        self.assertTrue(self.app.home(farmer())["alert"]["practice"])
         with self.assertRaises(TooSoon):
             self.app.practise(farmer())
 
     def test_old_real_alert_is_never_shown_as_current(self):
         farmer, old = self.join("a"), str(today() - timedelta(days=2))
-        self.store.save_risk(old, "fatehpur", risk.score(night_rows(ground=-1)))
+        self.store.save_risk(old, "sikar", risk.score(night_rows(air=-1, ground=-1), "Sikar"))
         self.night.send_alert({"run_id": old, "recipient": {
-            "farmer_id": farmer()["farmer_id"], "village_id": "fatehpur", "crop": "mustard"}})
+            "farmer_id": farmer()["farmer_id"], "village_id": "sikar", "crop": "mustard"}})
         self.assertIsNone(self.app.home(farmer())["alert"])
 
     def test_home_forecast_is_reused_and_failure_is_not_low_risk(self):
         farmer, broken = self.join("a"), self.join("b", "churu")
         self.app.home(farmer()), self.app.home(farmer())
-        self.assertEqual(self.fetches.count("fatehpur"), 1)
+        self.assertEqual(self.fetches.count("sikar"), 1)
         self.broken = {"churu"}
         self.assertEqual(self.app.home(broken())["tonight"], {"level": "UNKNOWN"})
 

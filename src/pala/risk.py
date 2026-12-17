@@ -1,11 +1,13 @@
-"""Explainable frost-risk heuristic. Frost forms on cold, clear, still nights.
+"""Decides whether to warn a town, from a forecast corrected with weather station records.
 
-These thresholds are a heuristic, not an official IMD product.
+Forecast models often read too warm on the coldest nights. correction.json was learned from real station
+lows (see calibration/) and tested on a winter it had never seen. It is not an official IMD product.
 """
-HIGH, MEDIUM, LOW, UNKNOWN = "HIGH", "MEDIUM", "LOW", "UNKNOWN"
+import json
+import pathlib
 
-AIR_HIGH_C, GROUND_HIGH_C, AIR_MEDIUM_C = 2.0, 0.0, 4.0
-CALM_WIND_KMH, CLEAR_CLOUD_PCT = 8.0, 30.0
+HIGH, LOW, UNKNOWN = "HIGH", "LOW", "UNKNOWN"
+CORRECTION = json.loads((pathlib.Path(__file__).parent / "correction.json").read_text())
 
 
 def features(rows):
@@ -19,24 +21,14 @@ def features(rows):
     }
 
 
-def score(rows):
+def score(rows, station):
     """Turn one night of hourly rows into a risk level plus the numbers behind it."""
-    min_air = min(r["temperature_2m"] for r in rows)
-    min_ground = min(r["soil_temperature_0cm"] for r in rows)
-    wind = sum(r["wind_speed_10m"] for r in rows) / len(rows)
-    cloud = sum(r["cloud_cover"] for r in rows) / len(rows)
-    clear_and_calm = wind < CALM_WIND_KMH and cloud < CLEAR_CLOUD_PCT
-
-    if clear_and_calm and (min_air <= AIR_HIGH_C or min_ground <= GROUND_HIGH_C):
-        level = HIGH
-    elif min_air <= AIR_HIGH_C or min_ground <= GROUND_HIGH_C or (clear_and_calm and min_air <= AIR_MEDIUM_C):
-        # Very cold but windy or cloudy is still worth showing, so it never drops to LOW.
-        level = MEDIUM
-    else:
-        level = LOW
-    return {"level": level, "min_air_c": round(min_air, 1), "min_ground_c": round(min_ground, 1),
-            # What the farmer hears: frost can form on the ground while the air is still well above zero.
-            "field_low_c": round(min(min_air, min_ground), 1),
-            "avg_wind_kmh": round(wind, 1), "avg_cloud_pct": round(cloud),
-            "coldest_at": min(rows, key=lambda r: r["soil_temperature_0cm"])["time"],
-            "hourly_ground_c": [round(r["soil_temperature_0cm"], 1) for r in rows]}
+    night = features(rows)
+    low = round(CORRECTION["base"] + CORRECTION["air"] * night["air_min"]
+                + CORRECTION["ground"] * night["ground_min"] + CORRECTION["stations"][station], 1)
+    shift = low - night["air_min"]
+    return {"level": HIGH if low <= CORRECTION["alert_at_c"] else LOW,
+            "low_c": low, "forecast_low_c": night["air_min"],
+            "avg_wind_kmh": night["wind_mean"], "avg_cloud_pct": night["cloud_mean"],
+            "coldest_at": min(rows, key=lambda r: r["temperature_2m"])["time"],
+            "hourly_c": [round(r["temperature_2m"] + shift, 1) for r in rows]}

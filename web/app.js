@@ -104,8 +104,7 @@ function askForNotifications() {
 /* Home */
 const LEVELS = {
   LOW: pick("आज रात पाले का खतरा कम", "Low frost risk tonight"),
-  MEDIUM: pick("आज रात ठंड ज़्यादा है", "A very cold night"),
-  HIGH: pick("आज रात पाला पड़ सकता है", "Frost likely tonight"),
+  HIGH: pick("आज रात पाला पड़ सकता है", "Frost possible tonight"),
   UNKNOWN: pick("अभी जानकारी नहीं मिली", "No forecast right now"),
 };
 async function refresh() { me = await call("GET", "/me", { key }); }
@@ -118,8 +117,8 @@ function tonightPanel() {
       h("button", { class: "btn", onclick: (e) => press(e.currentTarget, async () => { await refresh(); home(); }) }, pick("फिर देखें", "Check again")));
   }
   return h("section", { class: `tonight tonight--${tonight.level}` }, h("h1", {}, LEVELS[tonight.level]),
-    h("p", { class: "reading" }, h("span", { class: "figure" }, degrees(tonight.min_ground_c)), h("span", {}, pick("ज़मीन के पास सबसे कम", "lowest at the ground"))),
-    nightLine(tonight.hourly_ground_c),
+    h("p", { class: "reading" }, h("span", { class: "figure" }, degrees(tonight.low_c)), h("span", {}, pick("सबसे कम, हवा का तापमान", "lowest air temperature"))),
+    nightLine(tonight.hourly_c),
     h("p", { class: "note" }, tonight.final
       ? pick("शाम 5 बजे की जाँच", "Checked at 5 PM")
       : pick("अभी का अनुमान। शाम 5 बजे फिर जाँच होगी।", "Early estimate. Checked again at 5 PM.")));
@@ -143,7 +142,7 @@ function home() {
     !me.notifications && h("button", { class: "btn btn--primary btn--big", onclick: askForNotifications }, pick("चेतावनी चालू करें", "Turn on alerts")),
     installPrompt && h("button", { class: "btn", onclick: () => { installPrompt.prompt(); installPrompt = null; } }, pick("फ़ोन में ऐप जोड़ें", "Add app to phone")),
     h("section", { class: "practice" }, h("h2", {}, pick("एक बार आज़माएँ", "Try it once")),
-      h("p", {}, pick("14 दिसंबर 2024 की असली पाले वाली रात की चेतावनी इस फ़ोन पर भेजें।", "Send this phone the alert for a real frost night, 14 December 2024.")),
+      h("p", {}, pick("16 जनवरी 2023 की असली पाले वाली रात की चेतावनी इस फ़ोन पर भेजें।", "Send this phone the alert for a real frost night, 16 January 2023.")),
       h("button", { class: "btn", onclick: (e) => press(e.currentTarget, practise, pick("भेज रहे हैं…", "Sending…")) }, pick("अभ्यास चेतावनी भेजें", "Send a practice alert"))),
     h("button", { class: "btn btn--quiet", onclick: (e) => leave(e.currentTarget) }, pick("चेतावनी बंद करें", "Stop alerts")));
 }
@@ -169,9 +168,9 @@ function openAlert() {
         ? pick(`अभ्यास: ${nightName(alert.run_id)} की रात`, `Practice: night of ${nightName(alert.run_id)}`)
         : pick("पाला अलर्ट", "Pala Alert")),
       h("div", { class: "bar-tools" }, languageSwitch(), h("button", { class: "btn btn--small", onclick: home }, pick("बंद करें", "Close")))),
-    h("h1", {}, pick(`${placeName(alert.village)} में आज रात पाला पड़ सकता है`, `Frost likely tonight in ${placeName(alert.village)}`)),
-    h("p", { class: "reading" }, h("span", { class: "figure" }, degrees(alert.risk.field_low_c)), h("span", {}, pick("ज़मीन के पास", "near the ground"))),
-    nightLine(alert.risk.hourly_ground_c),
+    h("h1", {}, pick(`${placeName(alert.village)} में आज रात पाला पड़ सकता है`, `Frost possible tonight in ${placeName(alert.village)}`)),
+    h("p", { class: "reading" }, h("span", { class: "figure" }, degrees(alert.risk.low_c)), h("span", {}, pick("सबसे कम, हवा का तापमान", "lowest air temperature"))),
+    nightLine(alert.risk.hourly_c),
     player(alert.audio_url),
     h("p", { class: "todo" }, pick("मिट्टी सूखी है तो अँधेरे से पहले हल्की सिंचाई करें", "If the soil is dry, water lightly before dark")),
     h("div", { class: "answers", "aria-live": "polite" }, answers(alert)));

@@ -1,7 +1,7 @@
 """Check real frost risk from your own machine, with no AWS account.
 
 python3 scripts/replay.py              tonight
-python3 scripts/replay.py 2026-01-12   a past night
+python3 scripts/replay.py 2023-01-16   a past night
 """
 import pathlib
 import sys
@@ -13,6 +13,7 @@ from pala.villages import VILLAGES  # noqa: E402
 
 night = date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else date.today()
 for village in VILLAGES.values():
-    r = risk.score(forecast.fetch_night(village["lat"], village["lon"], night, replay=night < date.today()))
-    print(f"{night} {village['name']:<10} {r['level']:<6} air {r['min_air_c']}°C  ground {r['min_ground_c']}°C  "
+    r = risk.score(forecast.fetch_night(village["lat"], village["lon"], night, replay=night < date.today()),
+                   village["station"])
+    print(f"{night} {village['name']:<15} {r['level']:<5} forecast {r['forecast_low_c']}°C  corrected {r['low_c']}°C  "
           f"wind {r['avg_wind_kmh']} km/h  cloud {r['avg_cloud_pct']}%")

@@ -9,8 +9,7 @@ from .night import Night, is_practice, today
 from .push import PushError, is_push_endpoint
 from .villages import VILLAGES
 
-PRACTICE_NIGHT = date(2024, 12, 14)  # A real frost night in these three towns.
-PRACTICE_VILLAGES = ("churu", "fatehpur", "bharatpur")
+PRACTICE_NIGHT = date(2023, 1, 16)  # In the real frost that ruined mustard fields in January 2023.
 FORECAST_MAX_AGE = timedelta(hours=3)
 
 
@@ -84,8 +83,9 @@ class Farmers:
         early = self.store.risk(early_id, village_id)
         if not early or datetime.now(timezone.utc) - datetime.fromisoformat(early["checked_at"]) > FORECAST_MAX_AGE:
             try:
-                rows = self.fetch(VILLAGES[village_id]["lat"], VILLAGES[village_id]["lon"], today())
-                self.store.save_risk(early_id, village_id, risk.score(rows))
+                village = VILLAGES[village_id]
+                rows = self.fetch(village["lat"], village["lon"], today())
+                self.store.save_risk(early_id, village_id, risk.score(rows, village["station"]))
             except (forecast.ForecastError, OSError, ValueError) as error:
                 print(f"No forecast for {village_id}: {error}")
                 return {"level": risk.UNKNOWN}
@@ -108,7 +108,7 @@ class Farmers:
         if not practice and date.fromisoformat(run_id) < today() - timedelta(days=1):
             return None  # An old warning must not look like a current one.
         lang = farmer.get("lang", "hi")
-        speech = messages.alert_speech(lang, village, alert["crop"], night["field_low_c"], practice)
+        speech = messages.alert_speech(lang, village, alert["crop"], night["low_c"], practice)
         return {"run_id": run_id, "lang": lang, "village": village, "crop": alert["crop"], "status": alert["status"],
                 "sent_at": alert["sent_at"], "practice": practice, "reminder": latest["reminder"],
                 "risk": self._public(night), "audio_url": self.audio_url(speech, messages.LANGUAGES[lang])}
@@ -142,7 +142,7 @@ class Farmers:
             last = self.store.alert(latest["run_id"], latest["village_id"], farmer["farmer_id"])
             if last and datetime.now(timezone.utc) - datetime.fromisoformat(last["sent_at"]) < timedelta(seconds=15):
                 raise TooSoon("Wait a few seconds and try again")
-        village_id = farmer["village_id"] if farmer["village_id"] in PRACTICE_VILLAGES else PRACTICE_VILLAGES[0]
+        village_id = farmer["village_id"]
         night = Night(self.store, self.push, fetch=self.fetch)
         if not self.store.risk(run_id, village_id):
             night.assess({"run_id": run_id, "village_id": village_id, "night": str(PRACTICE_NIGHT), "replay": True})

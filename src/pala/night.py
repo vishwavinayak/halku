@@ -22,7 +22,7 @@ class Night:
         self.store, self.push, self.publish, self.fetch = store, push, publish, fetch
 
     def prepare(self, event):
-        """Input is empty for tonight, or {"date": "2024-12-14"} to replay a past night."""
+        """Input is empty for tonight, or {"date": "2023-01-16"} to replay a past night."""
         night = forecast.parse_night(event["date"]) if event.get("date") else today()
         if night > today():
             raise ValueError("Only tonight or a past night can be run")
@@ -39,7 +39,7 @@ class Night:
         try:
             rows = self.fetch(village["lat"], village["lon"], forecast.parse_night(event["night"]),
                               replay=event["replay"])
-            result = risk.score(rows)
+            result = risk.score(rows, village["station"])
         except (forecast.ForecastError, OSError, ValueError) as error:
             if not event.get("final_attempt"):
                 raise

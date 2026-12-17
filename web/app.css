@@ -46,7 +46,6 @@ h2 { font-size: var(--text-xl); line-height: 1.25; }
 .tonight { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg) var(--space-md) var(--space-md); border: 1px solid var(--color-ink); border-radius: var(--radius-entry); }
 .tonight h1 { font-size: var(--text-3xl); line-height: 1.2; }
 .tonight--LOW { background: var(--color-green-soft); }
-.tonight--MEDIUM { background: var(--color-accent); }
 .tonight--HIGH { background: var(--color-night); color: var(--color-frost); }
 .tonight--UNKNOWN { background: var(--color-paper-2); align-items: flex-start; }
 .reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); }
@@ -69,9 +68,9 @@ h2 { font-size: var(--text-xl); line-height: 1.25; }
 .night-chart { width: 100%; height: 100%; overflow: visible; }
 .night-chart path, .night-chart line { vector-effect: non-scaling-stroke; }
 .night-temp { fill: none; stroke: var(--line); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
-.night-zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+.night-mark { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
 .night-below { fill: var(--below); }
-.night-zero-label { position: absolute; left: 0; top: var(--zero); font-size: 1rem; line-height: 1.3; }
+.night-mark-label { position: absolute; left: 0; top: var(--at); font-size: 1rem; line-height: 1.3; }
 .night-hours { display: flex; justify-content: space-between; margin-top: var(--space-2xs); font-size: 1rem; }
 
 /* The alert: the one dark screen in the app */

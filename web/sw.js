@@ -16,11 +16,11 @@ async function showAlert() {
   let title = "पाला अलर्ट", body = "नई चेतावनी देखने के लिए दबाएँ।";
   if (alert) {
     const place = say(alert.village.name_hi, alert.village.name);
-    const low = `${Math.round(alert.risk.field_low_c) || 0}°C`.replace("-", "−");
-    title = say(`${place}: आज रात पाला पड़ सकता है`, `${place}: frost likely tonight`);
+    const low = `${Math.round(alert.risk.low_c) || 0}°C`.replace("-", "−");
+    title = say(`${place}: आज रात पाला पड़ सकता है`, `${place}: frost possible tonight`);
     if (alert.practice) title = say(`अभ्यास: ${place} में पाला`, `Practice: frost in ${place}`);
     else if (alert.reminder) title = say(`${place}: आपका जवाब बाकी है`, `${place}: please answer your frost alert`);
-    body = say(`ज़मीन के पास ${low}. संदेश सुनने के लिए दबाएँ।`, `${low} near the ground. Tap to hear the message.`);
+    body = say(`हवा ${low} तक गिर सकती है। संदेश सुनने के लिए दबाएँ।`, `Air may fall to ${low}. Tap to hear the message.`);
   }
   await self.registration.showNotification(title, {
     body, lang: say("hi", "en"), icon: "/icon-192.png", tag: "pala-alert", renotify: true, requireInteraction: true,

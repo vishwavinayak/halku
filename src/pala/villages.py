@@ -1,9 +1,12 @@
-"""Pilot villages/towns. Coordinates are town centres, used only to pick a forecast cell."""
+"""Pilot towns. Each has its own weather station, so its correction comes from real readings there.
+
+Coordinates are the station's, the same point the correction was learned at.
+"""
 
 VILLAGES = {
-    "fatehpur": {"name": "Fatehpur", "name_hi": "फतेहपुर", "district": "Sikar, Rajasthan", "lat": 27.99, "lon": 74.96},
-    "churu": {"name": "Churu", "name_hi": "चूरू", "district": "Churu, Rajasthan", "lat": 28.30, "lon": 74.96},
-    "bharatpur": {"name": "Bharatpur", "name_hi": "भरतपुर", "district": "Bharatpur, Rajasthan", "lat": 27.22, "lon": 77.49},
-    "hisar": {"name": "Hisar", "name_hi": "हिसार", "district": "Hisar, Haryana", "lat": 29.15, "lon": 75.72},
-    "bathinda": {"name": "Bathinda", "name_hi": "बठिंडा", "district": "Bathinda, Punjab", "lat": 30.21, "lon": 74.95},
+    "churu": {"name": "Churu", "name_hi": "चूरू", "district": "Churu, Rajasthan", "lat": 28.25, "lon": 74.917, "station": "Churu"},
+    "sikar": {"name": "Sikar", "name_hi": "सीकर", "district": "Sikar, Rajasthan", "lat": 27.617, "lon": 75.133, "station": "Sikar"},
+    "hisar": {"name": "Hisar", "name_hi": "हिसार", "district": "Hisar, Haryana", "lat": 29.167, "lon": 75.733, "station": "Hisar"},
+    "alwar": {"name": "Alwar", "name_hi": "अलवर", "district": "Alwar, Rajasthan", "lat": 27.5, "lon": 76.583, "station": "Alwar"},
+    "ganganagar": {"name": "Sri Ganganagar", "name_hi": "श्रीगंगानगर", "district": "Sri Ganganagar, Rajasthan", "lat": 29.917, "lon": 73.917, "station": "Ganganagar"},
 }

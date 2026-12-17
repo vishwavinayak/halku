@@ -2,10 +2,10 @@
 import { call, degrees, h, languageButton, nightLine, pick, placeName } from "./lib.js";
 
 const root = document.querySelector("#kvk");
-const REPLAY = "2024-12-14-replay";
+const REPLAY = "2023-01-16-replay";
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const chosen = () => new URLSearchParams(location.search).get("night") || today();
-const LEVELS = { HIGH: pick("पाला संभव", "Frost likely"), MEDIUM: pick("बहुत ठंड", "Very cold"), LOW: pick("खतरा कम", "Low risk"), UNKNOWN: pick("जाँच नहीं हुई", "Could not check") };
+const LEVELS = { HIGH: pick("पाला संभव", "Frost possible"), LOW: pick("खतरा कम", "Low risk"), UNKNOWN: pick("जाँच नहीं हुई", "Could not check") };
 const longDate = (run) => new Intl.DateTimeFormat(pick("hi-IN", "en-IN"), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(run.slice(0, 10)));
 
 const title = h("h1", {}), summary = h("p", { class: "summary", role: "status" }), rows = h("tbody", {}), map = h("div", { class: "map" });
@@ -20,11 +20,11 @@ const column = (text, number) => h("th", { scope: "col", class: number && "numbe
 
 root.replaceChildren(
   h("header", { class: "bar" }, h("p", { class: "wordmark" }, pick("पाला अलर्ट, KVK", "Pala Alert for KVK staff")),
-    h("div", { class: "tools" }, choice(today(), pick("आज रात", "Tonight")), choice(REPLAY, pick("अभ्यास: 14 दिसंबर 2024", "Replay: 14 December 2024")), languageButton())),
+    h("div", { class: "tools" }, choice(today(), pick("आज रात", "Tonight")), choice(REPLAY, pick("अभ्यास: 16 जनवरी 2023", "Replay: 16 January 2023")), languageButton())),
   h("div", {}, title, summary),
   h("div", { class: "board" },
-    h("div", { class: "sheet", tabindex: 0, role: "region", "aria-label": pick("गाँव की सूची", "Village list") }, h("table", {},
-      h("thead", {}, h("tr", {}, column(pick("गाँव", "Village")), column(pick("खतरा", "Risk")), column(pick("ज़मीन का तापमान, शाम 6 से सुबह 8", "Ground temperature, 6 PM to 8 AM")),
+    h("div", { class: "sheet", tabindex: 0, role: "region", "aria-label": pick("जगहों की सूची", "Town list") }, h("table", {},
+      h("thead", {}, h("tr", {}, column(pick("जगह", "Town")), column(pick("खतरा", "Risk")), column(pick("हवा का तापमान, शाम 6 से सुबह 8", "Air temperature, 6 PM to 8 AM")),
         column(pick("चेतावनी", "Alerted"), true), column(pick("सिंचाई करेंगे", "Will irrigate"), true), column(pick("मदद चाहिए", "Want help"), true), column(pick("जवाब नहीं", "No reply"), true))), rows)), map));
 
 let leaflet = null, pins = null, last = "";
@@ -38,18 +38,18 @@ function drawMap(villages) {
   }
   pins.clearLayers();
   for (const village of villages) {
-    const low = village.min_ground_c == null ? "?" : degrees(village.min_ground_c);
+    const low = village.low_c == null ? "?" : degrees(village.low_c);
     L.marker([village.lat, village.lon], { title: `${placeName(village)}, ${LEVELS[village.level] ?? pick("बाकी", "not checked")}`,
       icon: L.divIcon({ className: `pin level--${village.level ?? "UNKNOWN"}`, html: low, iconSize: [58, 34] }) }).addTo(pins);
   }
 }
 function drawRow(village) {
-  const { alerts } = village, checked = village.hourly_ground_c, all = Object.values(alerts).reduce((a, b) => a + b, 0);
+  const { alerts } = village, checked = village.hourly_c, all = Object.values(alerts).reduce((a, b) => a + b, 0);
   const count = (n) => h("td", { class: "number" }, all ? n : "");
   return h("tr", {},
     h("th", { scope: "row" }, h("strong", {}, placeName(village)), h("span", {}, pick(`${village.farmers} किसान जुड़े`, `${village.farmers} enrolled`))),
     h("td", {}, h("span", { class: `level level--${village.level ?? "UNKNOWN"}` }, LEVELS[village.level] ?? pick("बाकी", "Not yet"))),
-    h("td", {}, checked && h("div", { class: "night-cell" }, h("strong", {}, degrees(village.min_ground_c)), nightLine(checked, { labels: false }))),
+    h("td", {}, checked && h("div", { class: "night-cell" }, h("strong", {}, degrees(village.low_c)), nightLine(checked, { labels: false }))),
     count(all), count(alerts.YES), count(alerts.HELP), count(alerts.SENT + alerts.QUEUED + alerts.UNDELIVERED));
 }
 async function load() {
@@ -60,8 +60,8 @@ async function load() {
     const { villages } = await call("GET", `/nights/${run}`);
     if (run !== chosen()) return;
     const likely = villages.filter((v) => v.level === "HIGH").length, checked = villages.some((v) => v.level);
-    summary.textContent = !checked ? pick("जाँच रोज़ शाम 5 बजे होती है।", "Villages are checked every day at 5 PM.")
-      : pick(`${villages.length} में से ${likely} गाँवों में पाला संभव`, `Frost likely in ${likely} of ${villages.length} villages`);
+    summary.textContent = !checked ? pick("जाँच रोज़ शाम 5 बजे होती है।", "Towns are checked every day at 5 PM.")
+      : pick(`${villages.length} में से ${likely} जगहों पर पाला संभव`, `Frost possible in ${likely} of ${villages.length} towns`);
     const now = JSON.stringify(villages);
     if (now === last) return;
     last = now;

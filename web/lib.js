@@ -64,25 +64,26 @@ export const clock = (iso) =>
   new Intl.DateTimeFormat(pick("hi-IN", "en-IN"), { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })
     .format(new Date(iso));
 
-/* The night line: ground temperature from 6 PM to 8 AM against freezing. The part below 0°C is filled. */
+/* The night line: air temperature from 6 PM to 8 AM. Below 4°C in the air, frost can form on leaves, so that part is filled. */
+export const FROST_AIR = 4;
 let lines = 0;
 export function nightLine(hourly, { labels = true } = {}) {
-  const top = Math.max(6, ...hourly) + 1, bottom = Math.min(-3, ...hourly) - 1;
+  const top = Math.max(8, ...hourly) + 1, bottom = Math.min(0, ...hourly) - 1;
   const x = (i) => (i / (hourly.length - 1)) * 300;
   const y = (t) => ((top - t) / (top - bottom)) * 100;
   const path = hourly.map((t, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(t).toFixed(1)}`).join("");
-  const zero = y(0), id = `below${lines++}`, low = Math.min(...hourly);
+  const mark = y(FROST_AIR), id = `below${lines++}`, low = Math.min(...hourly);
   const chart = s("svg", { viewBox: "0 0 300 100", preserveAspectRatio: "none", class: "night-chart", "aria-hidden": "true" },
-    s("defs", {}, s("clipPath", { id }, s("rect", { x: 0, y: zero, width: 300, height: 100 - zero }))),
-    s("path", { d: `${path}L300 ${zero}L0 ${zero}Z`, class: "night-below", "clip-path": `url(#${id})` }),
-    s("line", { x1: 0, x2: 300, y1: zero, y2: zero, class: "night-zero" }),
+    s("defs", {}, s("clipPath", { id }, s("rect", { x: 0, y: mark, width: 300, height: Math.max(0, 100 - mark) }))),
+    s("path", { d: `${path}L300 ${mark}L0 ${mark}Z`, class: "night-below", "clip-path": `url(#${id})` }),
+    s("line", { x1: 0, x2: 300, y1: mark, y2: mark, class: "night-mark" }),
     s("path", { d: path, class: "night-temp" }));
-  const spoken = pick(`रात में ज़मीन के पास सबसे कम तापमान ${degrees(low)}`, `Lowest ground temperature tonight ${degrees(low)}`);
+  const spoken = pick(`रात में हवा का सबसे कम तापमान ${degrees(low)}`, `Lowest air temperature tonight ${degrees(low)}`);
   const plot = h("div", { class: "night-plot" }, chart);
   if (labels) {
-    const mark = h("span", { class: "night-zero-label" }, "0°");
-    mark.style.setProperty("--zero", `${zero}%`);
-    plot.append(mark);
+    const label = h("span", { class: "night-mark-label" }, pick("4° से नीचे पाला संभव", "Frost possible below 4°"));
+    label.style.setProperty("--at", `${mark}%`);
+    plot.append(label);
   }
   return h("figure", { class: "night", role: "img", "aria-label": spoken }, plot,
     labels && h("figcaption", { class: "night-hours" },
