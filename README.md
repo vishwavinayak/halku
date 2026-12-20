@@ -109,7 +109,7 @@ Halku is built on other people's work:
 - **Font:** [Anek Devanagari](https://fonts.google.com/specimen/Anek+Devanagari) by Ek Type, via Google Fonts
   (SIL Open Font License 1.1).
 - **AWS SDK for Python:** [boto3](https://github.com/boto/boto3) (Apache 2.0).
-- **Architecture diagram:** drawn with [Excalidraw](https://excalidraw.com) (MIT).
+- **Architecture diagram:** drawn with [Excalidraw](https://excalidraw.com) (MIT), with the official [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/).
 - **Sources quoted:** [The Tribune, 20 January 2023](https://www.tribuneindia.com/news/haryana/frost-damages-90-mustard-in-mahendragarh-471990/amp)
   on the Mahendragarh frost, and the [FAO frost protection manual](https://www.fao.org/4/y7223e/y7223e0d.htm) for the
   watering advice.
