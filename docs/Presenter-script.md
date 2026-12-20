@@ -19,7 +19,7 @@ Use the full-video clock. Start speaking when the app appears at 0:33.5. Leave t
 | 1:46.5 | AWS workflow | Here’s how it works. Every evening at five, EventBridge starts our Step Functions workflow. |
 | 1:53.5 | Forecast and push | Lambda adjusts the forecast for each town. Five degrees or below triggers a warning. |
 | 1:59.5 | Tap to listen | A tap fetches the warning through API Gateway. Polly reads it in Hindi or English. S3 caches the clip. |
-| 2:07 | Replay settings | I used fifteen seconds for this demo. Normally, farmers get thirty minutes to reply. |
+| 2:07 | Replay settings | In this AWS run each wait was thirty seconds. Normally, farmers get thirty minutes to reply. |
 | 2:13 | Replies and follow-up | DynamoDB tracks replies. SNS emails the coordinator a summary. |
 | 2:17.5 | Historical test | Did it help? I tested on a separate winter across thirteen stations. |
 | 2:23.5 | Raw forecast | Of fifty-nine nights at two degrees or colder, the forecast caught forty-one. |
