@@ -42,7 +42,7 @@ function drawMonitor({ villages, workflow, local, replay }) {
   const time = stage && new Date(workflow.at).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
   monitor.replaceChildren(
     h("div", { class: "flow-head" }, h("strong", {}, source),
-      stage ? h("span", {}, phases[stage], " · ", time, " IST ", workflow.seconds && h("time")) :
+      stage ? h("span", {}, phases[stage], " · ", time, " IST ", workflow.seconds ? h("time") : null) :
         pick("शुरू नहीं हुआ", "Awaiting execution"), run),
     h("ol", {}, Object.entries(phases).map(([key, label], i) =>
       h("li", { class: key === stage ? "current" : "" }, label))),
@@ -54,7 +54,7 @@ function drawMonitor({ villages, workflow, local, replay }) {
       metric(total("SENT"), pick("जवाब बाकी", "Awaiting reply")), metric(total("QUEUED"), pick("कतार में", "Queued")),
       metric(total("UNDELIVERED"), pick("नहीं पहुँची", "Push failed")),
       metric(villages.reduce((n,v) => n + v.reminded, 0), pick("याद दिलाया", "Reminded"))),
-    local && replay && h("p", {}, pick("पहले किसान ऐप में जुड़ें। फिर अभ्यास शुरू करें।", "Enroll in the farmer app first, then start a rehearsal. Each wait lasts 15 seconds.")));
+    local && replay ? h("p", {}, pick("पहले किसान ऐप में जुड़ें। फिर अभ्यास शुरू करें।", "Enroll in the farmer app first, then start a rehearsal. Each wait lasts 15 seconds.")) : "");
   tick();
   observations.replaceChildren(h("h2", {}, pick("खेत से सुबह की रिपोर्ट", "Morning reports from farmers")),
     h("p", {}, pick("किसानों की रिपोर्ट · लाल नुकसान · नीला पाला · हरा पाला नहीं · धूसर अनिश्चित",
