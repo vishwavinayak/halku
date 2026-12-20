@@ -94,3 +94,22 @@ scripts/deploy.sh
 ```
 
 To replay a frost night for everyone enrolled, start the state machine with `{"date": "2023-01-16", "wait_seconds": 30}`.
+
+## Data and libraries
+
+Halku is built on other people's work:
+
+- **Weather forecasts:** [Open-Meteo](https://open-meteo.com), live and historical forecast APIs, licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Weather station records:** NOAA National Centers for Environmental Information,
+  [Integrated Surface Database](https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database)
+  (global-hourly).
+- **Map:** [Leaflet](https://leafletjs.com) (BSD 2-Clause), with map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  contributors (ODbL).
+- **Font:** [Anek Devanagari](https://fonts.google.com/specimen/Anek+Devanagari) by Ek Type, via Google Fonts
+  (SIL Open Font License 1.1).
+- **AWS SDK for Python:** [boto3](https://github.com/boto/boto3) (Apache 2.0).
+- **Architecture diagram:** drawn with [Excalidraw](https://excalidraw.com) (MIT).
+- **Sources quoted:** [The Tribune, 20 January 2023](https://www.tribuneindia.com/news/haryana/frost-damages-90-mustard-in-mahendragarh-471990/amp)
+  on the Mahendragarh frost, and the [FAO frost protection manual](https://www.fao.org/4/y7223e/y7223e0d.htm) for the
+  watering advice.
