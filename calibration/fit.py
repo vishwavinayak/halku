@@ -6,6 +6,10 @@ Writes src/pala/correction.json and calibration/results.json. Run collect.py fir
 import csv
 import json
 import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+from pala.risk import corrected, triggers
 
 HERE = pathlib.Path(__file__).resolve().parent
 TEST_WINTER = 2022
@@ -51,11 +55,6 @@ def fit(rows):
     return {"base": base, "air": air, "ground": ground, "stations": dict(zip(stations, offsets))}
 
 
-def corrected(model, row):
-    return (model["base"] + model["air"] * row["air_min"] + model["ground"] * row["ground_min"]
-            + model["stations"].get(row["station"], 0))
-
-
 def first_rule(row):
     """The app's original rule: calm, clear and (air at or below 2°C or ground at or below 0°C)."""
     return row["wind_mean"] < 8 and row["cloud_mean"] < 30 and (row["air_min"] <= 2 or row["ground_min"] <= 0)
@@ -91,7 +90,7 @@ if __name__ == "__main__":
     cutoff = next((c for c in CUTOFFS if sum(g <= c for g in frost) >= CATCH_AT_LEAST * len(frost)), CUTOFFS[-1])
 
     model = {**fit(train), "alert_at_c": cutoff}
-    ours = lambda row: corrected(model, row) <= cutoff
+    ours = lambda row: triggers(model, row)
     results = {
         "trained_on": len(train), "tested_on_winter": "2022-23", "alert_at_c": cutoff,
         "typical_error_c": {"forecast": mean_error(test, lambda row: row["air_min"]),

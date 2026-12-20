@@ -11,7 +11,12 @@ python3.12 -m unittest discover -s tests
 eval "$(aws configure export-credentials --format env)"
 sam build
 options=()
-if [ -n "${COORDINATOR_EMAIL:-}" ]; then options=(--parameter-overrides "CoordinatorEmail=$COORDINATOR_EMAIL"); fi
+if [ -n "${COORDINATOR_EMAIL:-}" ]; then options+=("CoordinatorEmail=$COORDINATOR_EMAIL"); fi
+if [ -n "${CONNECT_INSTANCE:-}" ]; then
+  options+=("ConnectInstance=$CONNECT_INSTANCE" "ConnectFlow=${CONNECT_FLOW:?}" "ConnectFrom=${CONNECT_FROM:?}"
+    "TestPhone=${TEST_PHONE:?}" "TestFarmer=${TEST_FARMER:?}")
+fi
+if [ "${#options[@]}" -gt 0 ]; then options=(--parameter-overrides "${options[@]}"); fi
 sam deploy --stack-name "$STACK" --region "$REGION" --resolve-s3 --capabilities CAPABILITY_IAM \
   --no-confirm-changeset --no-fail-on-empty-changeset --tags project=pala-alert ${options[@]+"${options[@]}"}
 

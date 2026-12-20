@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halku • Presenter studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b2032;color:#edf4f8;font:17px/1.4 system-ui}main{max-width:1450px;margin:auto;padding:2vh 4vw}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}strong,#cue{color:#ffcf55}
+#cue{font-size:15px;font-weight:bold;letter-spacing:.05em}#line{font:500 clamp(23px,2.1vw,38px)/1.28 system-ui;min-height:3em;text-wrap:balance;margin:.3em auto}
+#next{color:#bacee0;font-size:18px;min-height:3em;margin:0}section{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);gap:24px;margin:16px 0}
+figure{margin:0;position:relative;aspect-ratio:16/9}#film{width:100%;display:block;border-radius:12px}#face{width:15%;aspect-ratio:1;border-radius:50%;object-fit:cover;position:absolute;right:2%;bottom:4%;border:3px solid #ffcf55;transform:scaleX(-1)}
+button,a{font:inherit;border-radius:10px;border:1px solid #648099;color:white;background:#19394e;padding:9px 13px;cursor:pointer}button:disabled{opacity:.5;cursor:auto}#start,a{color:#0b2032;background:#ffcf55;font-weight:650}#clock{font-variant-numeric:tabular-nums}
+#message{color:#ffcf55}aside p{color:#c4d3de}#meter{width:100%;accent-color:#ffcf55}#counter{position:absolute;inset:0;display:grid;place-items:center;font:bold 80px system-ui;pointer-events:none}
+@media(max-width:850px){section{grid-template-columns:1fr}}
+</style>
+<main>
+<header><strong>Halku / Presenter studio</strong><span id="clock"></span></header>
+<div id="cue"></div><p id="line"></p><p id="next"></p>
+<section>
+<div><figure><video id="film" src="./Halku-demo.mp4" preload="auto" playsinline></video><video id="face" muted autoplay playsinline hidden></video><div id="counter"></div></figure>
+<input id="meter" type="range" min="0" max="170" step="0.1" value="33.5" aria-label="Seek in demo"></div>
+<aside><nav>
+<button id="watch">Play</button><button id="back">My first line</button>
+<button id="enable">Preview camera</button>
+<button id="start" disabled>Record take</button><button id="stop" disabled>Finish take</button>
+<a id="save" hidden>Save my recording</a></nav>
+<p id="message" role="status">Open in Chrome with Halku-demo.mp4 in the same folder.</p>
+<p>Wear headphones. Centre your face inside the circle. Record take gives you a three-second countdown, then plays from 0:33.5.</p>
+<p>The saved file contains your full camera frame and microphone only. Nothing is uploaded. Send the take back for the circular overlay.</p>
+</aside></section>
+</main>
+<script>
+const cues=[
+[0, "Opening", "Roger narrates the winter story. Wait for the chime and the app."],
+[33.5, "Halku opens", "That question is why I built Halku. I’m Rithvik. Let me show you one night in Alwar."],
+[42, "Raw forecast", "It’s January 16th, 2023. The forecast says 5.7 degrees. At our five-degree cutoff, there’s no warning."],
+[49, "Local correction", "Halku uses local weather records to adjust that forecast. It gets three degrees, so the farmer gets a warning."],
+[57, "Station low", "The actual low? Minus half a degree."],
+[60, "Town and crop", "I’ll choose Alwar and mustard. That’s all I need to sign up."],
+[65.5, "Practice run", "I’m simulating delivery here. On the phone, I can switch to Hindi and just listen."],
+[72.5, "Pause", "Let the Hindi warning play. Stay on camera and look towards the phone."],
+[81.5, "Alwar replies", "I’ll tap “I will water.” Watch the dashboard on the right. There’s my reply."],
+[88, "One reminder", "The other farmer hasn’t answered, so Halku sends one reminder."],
+[92.5, "Churu asks for help", "If they can’t irrigate, they can ask for a call."],
+[97, "Morning report", "Next morning, I can report frost and crop damage. Now the local farm centre can see what happened in Alwar."],
+[106.5, "AWS workflow", "Here’s how it works. Every evening at five, EventBridge starts our Step Functions workflow."],
+[113.5, "Forecast and push", "Lambda adjusts the forecast for each town. Five degrees or below triggers a warning."],
+[119.5, "Tap to listen", "A tap fetches the warning through API Gateway. Polly reads it in Hindi or English. S3 caches the clip."],
+[127, "Replay settings", "I used fifteen seconds for this demo. Normally, farmers get thirty minutes to reply."],
+[133, "Replies and follow-up", "DynamoDB tracks replies. SNS emails the coordinator a summary."],
+[137.5, "Historical test", "Did it help? I tested on a separate winter across thirteen stations."],
+[143.5, "Raw forecast", "Of fifty-nine nights at two degrees or colder, the forecast caught forty-one."],
+[148.5, "Halku result", "Halku caught fifty. That cut the misses from eighteen to nine."],
+[155.5, "Sunrise", "I still need to test this with farmers and have the advice reviewed by local experts."],
+[162.5, "Closing line", "But the idea is simple. Let Halku get some sleep. We’ll keep watch."],
+[169, "Hold", "Look at the camera and let the picture fade."]
+];
+const $=id=>document.getElementById(id);
+const film=$('film'),face=$('face'),meter=$('meter'),note=$('message');
+let recorder,stream,last=-1,running=false,timer;
+function stamp(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function draw(){
+ const t=film.currentTime, i=Math.max(0,cues.findLastIndex(a=>a[0]<=t));
+ $('clock').textContent=stamp(t)+' / 2:50';meter.value=t;
+ if(i!==last){last=i;$('cue').textContent=cues[i][1].toUpperCase();$('line').textContent=cues[i][2];$('next').textContent=cues[i+1]?'Next — '+cues[i+1][2]:''}
+ $('watch').textContent=film.paused?'Play':'Pause';
+}
+film.onloadedmetadata=()=>{film.currentTime=33.5;draw()};
+film.ontimeupdate=draw;film.onplay=draw;film.onpause=draw;
+$('watch').onclick=()=>film.paused?film.play():film.pause();
+$('back').onclick=()=>{film.pause();film.currentTime=33.5;draw()};
+meter.oninput=()=>{film.currentTime=Number(meter.value);draw()};
+function closeCam(){
+ stream?.getTracks().forEach(t=>t.stop());stream=null;face.srcObject=null;face.hidden=true;
+ $('enable').textContent='Preview camera';$('start').disabled=true;
+}
+$('enable').onclick=async()=>{
+ if(stream)return closeCam();
+ try{
+ stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:true});
+ face.hidden=false;face.srcObject=stream;$('enable').textContent='Camera off';$('start').disabled=false;
+ note.textContent='Camera ready. Check your framing, then record.';
+ }catch(e){note.textContent='Camera or mic unavailable. Check browser permissions or use your own recorder.'}
+};
+function lock(value){
+ running=value;
+ for(const id of ['watch','back','enable','start','meter'])$(id).disabled=value;
+ $('stop').disabled=!value;
+}
+function finish(){
+ if(!running)return;
+ clearInterval(timer);film.pause();$('counter').textContent='';
+ if(recorder?.state==='recording')recorder.stop();
+ else{lock(false);note.textContent='Countdown cancelled.'}
+}
+$('stop').onclick=finish;film.onended=finish;
+$('start').onclick=()=>{
+ const chunks=[];film.pause();film.currentTime=33.5;draw();
+ const mimeType=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus'].find(t=>MediaRecorder.isTypeSupported(t));
+ try{recorder=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:3500000,audioBitsPerSecond:160000})}catch(e){note.textContent='Try Chrome or use a separate camera recorder.';return}
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ recorder.onstop=()=>{
+ const link=$('save'),type=recorder.mimeType;
+ if(link.href)URL.revokeObjectURL(link.href);
+ link.href=URL.createObjectURL(new Blob(chunks,{type}));link.download='Halku-take.'+(type.includes('mp4')?'mp4':'webm');link.hidden=false;
+ note.textContent='Take complete. Save your file before closing this page or recording another take.';
+ lock(false);closeCam();
+ };
+ lock(true);let count=3;$('counter').textContent=count;note.textContent='Start speaking after the countdown.';
+ timer=setInterval(async()=>{
+ if(--count){$('counter').textContent=count;return}
+ clearInterval(timer);$('counter').textContent='';
+ try{await film.play();recorder.start();note.textContent='Recording camera and mic…'}catch(e){finish();note.textContent='Playback failed. Check the MP4 is beside this page.'}
+ },1000);
+};
+film.onerror=()=>{note.textContent='Keep Halku-demo.mp4 and Record.html together in the same folder.'};
+</script>
+</html>

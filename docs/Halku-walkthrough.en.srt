@@ -1,0 +1,192 @@
+1
+00:00:00,200 --> 00:00:04,170
+For a mustard farmer, a single cold
+night can put months of work at
+
+2
+00:00:04,170 --> 00:00:08,200
+risk. Halku gives farmers a voice
+warning and a way to ask for help.
+
+3
+00:00:09,200 --> 00:00:13,432
+Let's replay a real night in Alwar.
+The archived forecast predicted
+
+4
+00:00:13,432 --> 00:00:17,600
+five point seven degrees, above our
+alert threshold of five. Using
+
+5
+00:00:17,600 --> 00:00:21,768
+local weather station records, Halku
+estimated three degrees. That
+
+6
+00:00:21,768 --> 00:00:25,811
+would have triggered a warning. By
+morning, the station recorded
+
+7
+00:00:25,811 --> 00:00:27,200
+minus zero point five.
+
+8
+00:00:28,200 --> 00:00:32,681
+A farmer chooses a town and a crop.
+No name, password or phone number
+
+9
+00:00:32,681 --> 00:00:37,031
+is needed. We support five towns,
+and the farmer can switch between
+
+10
+00:00:37,031 --> 00:00:38,200
+English and Hindi.
+
+11
+00:00:39,200 --> 00:00:42,768
+Here we run the actual workflow
+definition locally, with simulated
+
+12
+00:00:42,768 --> 00:00:46,497
+delivery. On AWS, Event Bridge
+starts it at five each evening.
+Lambda
+
+13
+00:00:46,497 --> 00:00:49,200
+checks each town and applies the
+local correction.
+
+14
+00:00:50,200 --> 00:00:53,800
+On a phone, the farmer taps a
+notification to open the warning. In
+
+15
+00:00:53,800 --> 00:00:57,291
+the deployment, Amazon Polly speaks
+it in the selected language.
+
+16
+00:00:57,291 --> 00:00:59,200
+Listen to this Hindi practice clip.
+
+17
+00:01:00,200 --> 00:01:05,215
+Namaste. This is a practice message.
+Frost is possible in Alwar
+
+18
+00:01:05,215 --> 00:01:10,150
+tonight. The air temperature could
+fall to three degrees. Your
+
+19
+00:01:10,150 --> 00:01:15,245
+mustard crop could be damaged. If
+the soil is dry, water lightly
+
+20
+00:01:15,245 --> 00:01:16,200
+before dark.
+
+21
+00:01:17,200 --> 00:01:21,034
+Watch what happens when the farmer
+chooses, I will water. The
+
+22
+00:01:21,034 --> 00:01:25,309
+response appears at the local
+agricultural support centre. That is
+a
+
+23
+00:01:25,309 --> 00:01:28,200
+commitment, not a claim that a crop
+was saved.
+
+24
+00:01:29,200 --> 00:01:33,394
+If a farmer cannot irrigate, they
+can ask for help. They can also
+
+25
+00:01:33,394 --> 00:01:37,200
+request a callback. The public
+dashboard shows counts only.
+
+26
+00:01:38,200 --> 00:01:41,945
+The next morning, farmers can report
+whether they saw frost and how
+
+27
+00:01:41,945 --> 00:01:45,579
+much damage they observed. These
+field reports stay separate from
+
+28
+00:01:45,579 --> 00:01:47,200
+weather station measurements.
+
+29
+00:01:48,200 --> 00:01:52,246
+Step Functions handles the wait,
+checks for unanswered alerts and
+
+30
+00:01:52,246 --> 00:01:56,478
+sends one reminder. Dynamo D B
+stores replies and workflow
+progress.
+
+31
+00:01:56,478 --> 00:02:00,337
+Amazon S N S publishes a summary for
+the coordinator. The same
+
+32
+00:02:00,337 --> 00:02:03,200
+workflow runs on historical data for
+practice.
+
+33
+00:02:04,200 --> 00:02:08,050
+How much did the correction help? On
+a separate winter of archived
+
+34
+00:02:08,050 --> 00:02:12,017
+data, the raw forecast caught forty
+one of fifty nine severe nights.
+
+35
+00:02:12,017 --> 00:02:15,925
+Halku caught fifty. That cut missed
+warnings from eighteen to nine.
+
+36
+00:02:15,925 --> 00:02:18,200
+Live forecasts can perform
+differently.
+
+37
+00:02:19,200 --> 00:02:23,285
+The next step is testing with
+farmers and reviewing the advice
+with
+
+38
+00:02:23,285 --> 00:02:27,432
+local agricultural experts. Our goal
+is simple. Give farmers time to
+
+39
+00:02:27,432 --> 00:02:29,200
+act before the frost arrives.

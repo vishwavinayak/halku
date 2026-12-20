@@ -3,6 +3,9 @@
 Uses the real API code and live weather. The database is in memory, and notifications are not sent.
 """
 import json
+import os
+import threading
+import time
 import pathlib
 import sys
 import types
@@ -18,12 +21,14 @@ import app  # noqa: E402
 from fakes import FakePush, FakeTable  # noqa: E402
 from pala.store import Store  # noqa: E402
 
+os.environ["HALKU_LOCAL"] = "1"
+running = threading.Lock()
 store, push = Store(FakeTable()), FakePush()
 app.store, app.push = lambda: store, lambda: push
-app.audio_url = lambda text, language_code: "/sample.mp3"
-app.publish = lambda subject, message: print(f"[email] {subject}\n{message}")
+app.audio_url = lambda text, language_code: None
+app.publish = lambda subject, message: print(f"[simulated email] {subject}")
 KNOWN = {"GET /config", "POST /farmers", "GET /me", "PUT /me", "DELETE /me", "PUT /me/language", "PUT /me/notifications",
-         "POST /me/practice", "POST /me/answer", "POST /me/callback"}
+         "POST /me/feedback", "POST /me/practice", "POST /me/answer", "POST /me/callback"}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -33,6 +38,12 @@ class Handler(SimpleHTTPRequestHandler):
     def handle_api(self):
         path = self.path.removeprefix("/api").split("?")[0]
         route, parameters = f"{self.command} {path}", {}
+        if route == "POST /rehearse" and self.headers.get("X-Halku") == "local":
+            if running.acquire(blocking=False):
+                threading.Thread(target=rehearse, daemon=True).start()
+            self.send_response(202)
+            self.end_headers()
+            return
         if route.startswith("GET /nights/"):
             route, parameters = "GET /nights/{run_id}", {"run_id": path.split("/")[2]}
         elif route not in KNOWN:
@@ -49,26 +60,29 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/api/"):
             return self.handle_api()
-        if self.path == "/sample.mp3":
-            self.send_response(200)
-            self.send_header("content-type", "audio/mpeg")
-            self.end_headers()
-            return self.wfile.write((ROOT / "web/voice/churu-hi.mp3").read_bytes())
         super().do_GET()
 
     do_POST = do_PUT = do_DELETE = handle_api
 
 
-def replay(date):
-    """Run the real workflow file for a past night, without waiting."""
+def rehearse():
+    try:
+        replay("2023-01-16", 15)
+    finally:
+        running.release()
+
+
+def replay(date, seconds=0):
+    """Run the real workflow file for a past night, with optional pauses."""
     from fakes import run_state_machine
     from pala.night import Night
     night = Night(store, push, app.publish)
-    return run_state_machine(lambda p: getattr(night, p["task"])(p["input"]), {"date": date, "wait_seconds": 0})
+    return run_state_machine(lambda p: getattr(night, p["task"])(p["input"]), {"date": date, "wait_seconds": seconds},
+                             lambda _: time.sleep(seconds))
 
 
 if __name__ == "__main__":
     if "--replay" in sys.argv:
-        print("Replaying 14 December 2024:", json.dumps(replay("2024-12-14")))
+        print("Replaying 16 January 2023:", json.dumps(replay("2023-01-16")))
     print("http://localhost:8080 (farmer app)  http://localhost:8080/kvk.html (KVK)", flush=True)
     ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()

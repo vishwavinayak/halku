@@ -1,6 +1,25 @@
 importScripts("/config.js", "/key.js");
 
-self.addEventListener("install", () => self.skipWaiting());
+// Only public shell assets. Never cache signed audio, API responses or phone numbers here.
+const SHELL = "halku-shell-1";
+const assets = ["/app.html", "/app.js", "/lib.js", "/config.js", "/key.js", "/app.css",
+  "/tokens.css", "/controls.css", "/base.css", "/icon-192.png", "/manifest.webmanifest"];
+self.addEventListener("install", event => event.waitUntil((async () => {
+  await (await caches.open(SHELL)).addAll(assets);
+  await self.skipWaiting();
+})()));
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin || !assets.includes(url.pathname) || event.request.method !== "GET") return;
+  event.respondWith((async () => {
+    const cache = await caches.open(SHELL);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(url.pathname, response.clone());
+      return response;
+    } catch { return cache.match(url.pathname); }
+  })());
+});
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 // The push is empty on purpose. The alert itself is fetched privately, with the farmer's own key.

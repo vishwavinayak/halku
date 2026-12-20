@@ -4,13 +4,15 @@ import json
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
+from datetime import datetime
 import urllib.error
 from datetime import date, timedelta
 
 from fakes import FakePush, FakeTable, run_state_machine
 
 import fit
-from pala import forecast, risk
+from pala import connect, forecast, risk
 from pala.farmer import BadRequest, Farmers, TooSoon, farmer_id_for
 from pala.night import Night, today
 from pala.push import Push, PushError, Undeliverable, is_push_endpoint
@@ -33,6 +35,19 @@ class RiskTest(unittest.TestCase):
         self.assertEqual(min(night["hourly_c"]), night["low_c"])
         self.assertEqual(risk.score(night_rows(air=9, ground=8), "Churu")["level"], "LOW")
 
+    def test_round_only_for_display(self):
+        reading = risk.score(night_rows(air=6.9, ground=5), "Sikar")
+        self.assertEqual((reading["low_c"], reading["level"]), (5.0, "LOW"))
+
+    def test_alwar_replay_matches_archive(self):
+        rows = forecast.fetch_night(27.5, 76.583, date(2023, 1, 16), replay=True)
+        reading = risk.score(rows, "Alwar")
+        story = json.loads((fit.HERE.parent / "web/alwar.json").read_text())
+        self.assertEqual(reading["hourly_c"], [r["corrected_c"] for r in story["hours"]])
+        self.assertEqual((reading["forecast_low_c"], reading["low_c"], reading["level"]), (5.7, 3, "HIGH"))
+        row = next(r for r in fit.load() if r["station"] == "Alwar" and r["night"] == story["night"])
+        self.assertEqual(story["station_low_c"], row["station_min_c"])
+
     def test_every_town_has_a_learned_correction(self):
         for village in VILLAGES.values():
             self.assertIn(village["station"], risk.CORRECTION["stations"])
@@ -40,7 +55,7 @@ class RiskTest(unittest.TestCase):
     def test_published_results_match_the_recorded_nights(self):
         """Anyone can check the numbers in the README: they are recomputed here from the saved station data."""
         nights = [row for row in fit.load() if row["winter"] == fit.TEST_WINTER]
-        ours = fit.measure(nights, lambda row: fit.corrected(risk.CORRECTION, row) <= risk.CORRECTION["alert_at_c"])
+        ours = fit.measure(nights, lambda row: risk.triggers(risk.CORRECTION, row))
         self.assertEqual(ours, json.loads((fit.HERE / "results.json").read_text())["corrected"])
 
 
@@ -58,6 +73,11 @@ class ForecastTest(unittest.TestCase):
                                     get_json=lambda u: urls.append(u) or self.response())
         self.assertEqual((rows[0]["time"], rows[-1]["time"]), ("2024-12-14T18:00", "2024-12-15T08:00"))
         self.assertTrue(urls[0].startswith(forecast.REPLAY))
+
+    def test_malformed_forecast(self):
+        for data in ([], {"hourly": {"time": []}}, {"hourly": {"time": [None]}}):
+            with self.assertRaises(forecast.ForecastError):
+                forecast.fetch_night(1, 2, date.today(), get_json=lambda _: data)
 
     def test_missing_data_is_an_error_not_a_safe_night(self):
         with self.assertRaises(forecast.ForecastError):
@@ -154,6 +174,62 @@ class FlowTest(unittest.TestCase):
     def run_night(self, on_wait=lambda name: None, date="2023-01-16"):
         return run_state_machine(lambda p: getattr(self.night, p["task"])(p["input"]),
                                  {"date": date, "wait_seconds": 1}, on_wait)
+
+    def test_real_alert_precedes_demo_and_survives_retry(self):
+        farmer = self.join("only")
+        self.run_night(date=str(today()))
+        self.assertEqual(self.run_night()["alerts"], 0)
+        self.assertEqual(self.app.home(farmer())["alert"]["run_id"], str(today()))
+        with self.assertRaises(BadRequest):
+            self.app.practise(farmer())
+        self.app.answer(farmer(), {"run_id": str(today()), "answer": "YES"})
+        count = len(self.push.woken)
+        event = {"recipient": farmer(), "run_id": str(today())}
+        self.night.send_alert(event)
+        self.night.remind(event)
+        self.assertEqual(self.app.home(farmer())["alert"]["status"], "YES")
+        self.assertEqual(len(self.push.woken), count)
+
+    def test_expiry_and_feedback(self):
+        farmer = self.join("morning")
+        day = today() - timedelta(days=1)
+        key = (str(day), "sikar", farmer()["farmer_id"])
+        self.night.send_alert({"run_id": str(day), "recipient": farmer()})
+        with patch("pala.farmer.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime.combine(today(), datetime.min.time()).replace(hour=8)
+            self.assertIsNone(self.app._active(farmer()))
+            body = {"run_id": str(day), "frost": "YES", "damage": "SOME"}
+            with self.assertRaises(BadRequest):
+                self.app.answer(farmer(), dict(body, answer="YES"))
+            self.app.feedback(farmer(), body)
+            self.assertEqual(self.store.alert(*key)["damage"], "SOME")
+            with self.assertRaises(BadRequest):
+                self.app.feedback(farmer(), body)
+
+    def test_workflow_progress(self):
+        self.join("quiet")
+        seen = []
+        self.run_night(lambda _: seen.append(self.store.workflow(RUN)["stage"]))
+        self.assertEqual(seen, ["WAIT", "FOLLOWUP"])
+        self.assertEqual(self.store.workflow(RUN)["stage"], "DONE")
+
+    def test_opt_in_phone_replay(self):
+        farmer = self.join("tester")
+        self.run_night()
+        client = Mock()
+        settings = dict(TEST_FARMER=farmer()["farmer_id"], CONNECT_INSTANCE="instance", CONNECT_FLOW="flow",
+                        CONNECT_FROM="source", TEST_PHONE="destination")
+        event = {"recipient": farmer(), "run_id": RUN}
+        connect.call_tester(client, settings, self.store, dict(event, run_id=str(today())))
+        client.start_outbound_voice_contact.assert_not_called()
+        for _ in range(2):
+            connect.call_tester(client, settings, self.store, event)
+        client.start_outbound_voice_contact.assert_called_once()
+        attrs = client.start_outbound_voice_contact.call_args.kwargs["Attributes"]
+        inbound = {"Details": {"ContactData": {"Attributes": attrs}, "Parameters": {"digit": "2"}}}
+        self.assertEqual(connect.record_digit(self.store, settings, inbound)["result"], "saved")
+        self.assertEqual(self.app.home(farmer())["alert"]["status"], "HELP")
+        self.assertEqual(connect.record_digit(self.store, settings, inbound)["result"], "closed")
 
     def test_full_night(self):
         yes, help_, silent = self.join("yes"), self.join("help"), self.join("silent")

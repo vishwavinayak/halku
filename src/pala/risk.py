@@ -21,13 +21,22 @@ def features(rows):
     }
 
 
+def corrected(model, row):
+    return (model["base"] + model["air"] * row["air_min"] + model["ground"] * row["ground_min"]
+            + model["stations"].get(row["station"], 0))
+
+
+def triggers(model, row):
+    return corrected(model, row) <= model["alert_at_c"]
+
+
 def score(rows, station):
     """Turn one night of hourly rows into a risk level plus the numbers behind it."""
     night = features(rows)
-    low = round(CORRECTION["base"] + CORRECTION["air"] * night["air_min"]
-                + CORRECTION["ground"] * night["ground_min"] + CORRECTION["stations"][station], 1)
+    features_at_station = dict(night, station=station)
+    low = round(corrected(CORRECTION, features_at_station), 1)
     shift = low - night["air_min"]
-    return {"level": HIGH if low <= CORRECTION["alert_at_c"] else LOW,
+    return {"level": HIGH if triggers(CORRECTION, features_at_station) else LOW,
             "low_c": low, "forecast_low_c": night["air_min"],
             "avg_wind_kmh": night["wind_mean"], "avg_cloud_pct": night["cloud_mean"],
             "coldest_at": min(rows, key=lambda r: r["temperature_2m"])["time"],

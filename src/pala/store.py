@@ -48,7 +48,7 @@ class Store:
 
     # Farmers
     def get_farmer(self, farmer_id):
-        item = self.table.get_item(Key={"pk": f"ID#{farmer_id}", "sk": "PROFILE"}).get("Item")
+        item = self.table.get_item(ConsistentRead=True, Key={"pk": f"ID#{farmer_id}", "sk": "PROFILE"}).get("Item")
         return _from_dynamo(item) if item else None
 
     def save_farmer(self, farmer_id, village_id, crop):
@@ -82,16 +82,31 @@ class Store:
         return self._query(f"NIGHT#{run_id}", "RISK#")
 
     def risk(self, run_id, village_id):
-        item = self.table.get_item(Key={"pk": f"NIGHT#{run_id}", "sk": f"RISK#{village_id}"}).get("Item")
+        item = self.table.get_item(ConsistentRead=True, Key={"pk": f"NIGHT#{run_id}", "sk": f"RISK#{village_id}"}).get("Item")
         return _from_dynamo(item) if item else None
 
+    def progress(self, run_id, stage, **details):
+        self._put({"pk": f"NIGHT#{run_id}", "sk": "WORKFLOW", "stage": stage, "at": now(), **details})
+
+    def workflow(self, run_id):
+        record = self.table.get_item(ConsistentRead=True, Key={"pk": f"NIGHT#{run_id}", "sk": "WORKFLOW"}).get("Item", {})
+        return {k: v for k, v in _from_dynamo(record).items() if k not in ("pk", "sk")}
+
     def save_alert(self, run_id, village_id, farmer_id, crop, status):
-        self._put({"pk": f"NIGHT#{run_id}", "sk": f"ALERT#{village_id}#{farmer_id}", "village_id": village_id,
-                   "farmer_id": farmer_id, "crop": crop, "status": status, "sent_at": now()})
+        item = {"pk": f"NIGHT#{run_id}", "sk": f"ALERT#{village_id}#{farmer_id}", "village_id": village_id,
+                "farmer_id": farmer_id, "crop": crop, "status": status, "sent_at": now()}
+        try:
+            options = {} if run_id.endswith("-practice") else {"ConditionExpression": "attribute_not_exists(pk)"}
+            self.table.put_item(Item=item, **options)
+            return True
+        except Exception as error:
+            if getattr(error, "response", {}).get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+                raise
+            return False
 
     def alert(self, run_id, village_id, farmer_id):
         item = self.table.get_item(
-            Key={"pk": f"NIGHT#{run_id}", "sk": f"ALERT#{village_id}#{farmer_id}"}).get("Item")
+            ConsistentRead=True, Key={"pk": f"NIGHT#{run_id}", "sk": f"ALERT#{village_id}#{farmer_id}"}).get("Item")
         return _from_dynamo(item) if item else None
 
     def alerts(self, run_id):

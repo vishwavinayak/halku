@@ -1,0 +1,94 @@
+{
+ "town": "Alwar",
+ "night": "2023-01-16",
+ "forecast_low_c": 5.7,
+ "corrected_low_c": 3.0,
+ "station_low_c": -0.5,
+ "hours": [
+  {
+   "time": "2023-01-16T18:00",
+   "forecast_c": 11.8,
+   "corrected_c": 9.1
+  },
+  {
+   "time": "2023-01-16T19:00",
+   "forecast_c": 10.5,
+   "corrected_c": 7.8
+  },
+  {
+   "time": "2023-01-16T20:00",
+   "forecast_c": 9.5,
+   "corrected_c": 6.8
+  },
+  {
+   "time": "2023-01-16T21:00",
+   "forecast_c": 8.8,
+   "corrected_c": 6.1
+  },
+  {
+   "time": "2023-01-16T22:00",
+   "forecast_c": 8.3,
+   "corrected_c": 5.6
+  },
+  {
+   "time": "2023-01-16T23:00",
+   "forecast_c": 7.9,
+   "corrected_c": 5.2
+  },
+  {
+   "time": "2023-01-17T00:00",
+   "forecast_c": 7.5,
+   "corrected_c": 4.8
+  },
+  {
+   "time": "2023-01-17T01:00",
+   "forecast_c": 7.1,
+   "corrected_c": 4.4
+  },
+  {
+   "time": "2023-01-17T02:00",
+   "forecast_c": 6.6,
+   "corrected_c": 3.9
+  },
+  {
+   "time": "2023-01-17T03:00",
+   "forecast_c": 6.3,
+   "corrected_c": 3.6
+  },
+  {
+   "time": "2023-01-17T04:00",
+   "forecast_c": 6.0,
+   "corrected_c": 3.3
+  },
+  {
+   "time": "2023-01-17T05:00",
+   "forecast_c": 6.0,
+   "corrected_c": 3.3
+  },
+  {
+   "time": "2023-01-17T06:00",
+   "forecast_c": 5.8,
+   "corrected_c": 3.1
+  },
+  {
+   "time": "2023-01-17T07:00",
+   "forecast_c": 5.7,
+   "corrected_c": 3.0
+  },
+  {
+   "time": "2023-01-17T08:00",
+   "forecast_c": 8.4,
+   "corrected_c": 5.7
+  }
+ ],
+ "station": [
+  {
+   "time": "2023-01-16T17:30",
+   "c": 14.2
+  },
+  {
+   "time": "2023-01-17T08:30",
+   "c": 2.4
+  }
+ ]
+}

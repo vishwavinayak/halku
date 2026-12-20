@@ -94,3 +94,17 @@ h3 { font-size: var(--text-lg); }
   .evening li { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
   .bars th { width: 7.5rem; } .plot { height: 13rem; }
 }
+
+.towns, .compare, .impact { display: flex; align-items: center; gap: 1rem; }
+.towns { font-size: 1rem; flex-wrap: wrap; gap: .6rem; color: var(--color-frost-muted); }
+.towns a { padding: .4rem .9rem; border: 1px solid var(--color-night-rule); border-radius: 2rem; }
+.towns [aria-current] { background: var(--color-frost); color: var(--color-night); }
+.compare, .impact { display: grid; grid-template-columns: repeat(3,1fr); gap: .5rem; }
+.compare { font-size: clamp(.82rem,1.2vw,1rem); line-height: 1.25; }
+.compare div { border-left: 2px solid var(--color-night-rule); padding-left: .6rem; }
+.compare div:nth-child(2) { color: var(--color-accent); border-color: currentColor; }
+.compare strong, .impact strong { display: block; font-size: clamp(1.5rem,3vw,2.4rem); font-variant-numeric: tabular-nums; }
+.compare .conceal { visibility: hidden; }
+.impact { margin-block: 2rem; padding-block: 1rem; border-block: 1px solid var(--color-rule); }
+.impact strong { font-size: clamp(2rem,5vw,4rem); line-height: 1.1; }
+@media (max-width: 38rem) { .impact { font-size: .9rem; } }

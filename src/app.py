@@ -9,6 +9,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
+from pala.connect import call_tester, record_digit
 from pala.farmer import BadRequest, Farmers, TooSoon, farmer_id_for
 from pala.night import Night
 from pala.push import Push
@@ -58,14 +59,21 @@ def publish(subject, message):
     boto3.client("sns").publish(TopicArn=os.environ["TOPIC"], Subject=subject, Message=message)
 
 
+def phone_reply(event, _context):
+    return record_digit(store(), os.environ, event)
+
+
 def workflow(event, _context):
     """One function for every Step Functions task, chosen by `task`."""
     needs_push = event["task"] in ("send_alert", "remind")
     night = Night(store(), push() if needs_push else None, publish)
-    steps = {"prepare": night.prepare, "assess": night.assess, "list_recipients": night.list_recipients,
+    steps = {"waiting": night.waiting, "prepare": night.prepare, "assess": night.assess, "list_recipients": night.list_recipients,
              "send_alert": night.send_alert, "find_pending": night.find_pending, "remind": night.remind,
              "summarise": night.summarise}
-    return steps[event["task"]](event["input"])
+    result = steps[event["task"]](event["input"])
+    if event["task"] == "remind" and os.environ.get("CONNECT_INSTANCE"):
+        call_tester(boto3.client("connect"), os.environ, store(), event["input"])
+    return result
 
 
 def api(event, _context):
@@ -82,7 +90,7 @@ def api(event, _context):
 def _route(event):
     route, farmers = event["routeKey"], Farmers(store(), push(), publish, audio_url)
     if route == "GET /config":
-        return {"push_key": push().public_key, "villages": VILLAGES}
+        return {"local": os.environ.get("HALKU_LOCAL") == "1", "push_key": push().public_key, "villages": VILLAGES}
     if route == "GET /nights/{run_id}":
         return _night(event["pathParameters"]["run_id"])
 
@@ -108,6 +116,7 @@ def _route(event):
         "PUT /me/language": lambda: farmers.set_language(farmer, body),
         "PUT /me/notifications": lambda: farmers.subscribe(farmer, body),
         "POST /me/practice": lambda: farmers.practise(farmer),
+        "POST /me/feedback": lambda: farmers.feedback(farmer, body),
         "POST /me/answer": lambda: farmers.answer(farmer, body),
         "POST /me/callback": lambda: farmers.call_me(farmer, body),
     }[route]()
@@ -122,9 +131,14 @@ def _night(run_id):
     for village_id, village in VILLAGES.items():
         found = {k: v for k, v in risks.get(village_id, {}).items() if k not in ("pk", "sk", "village_id")}
         statuses = [a["status"] for a in alerts if a["village_id"] == village_id]
-        villages.append({"id": village_id, **village, **found, "farmers": len(store().farmers_in(village_id)),
-                         "alerts": {s: statuses.count(s) for s in ("QUEUED", "SENT", "YES", "HELP", "UNDELIVERED")}})
-    return {"run_id": run_id, "replay": run_id.endswith("-replay"), "villages": villages}
+        reports = [a for a in alerts if a["village_id"] == village_id and a.get("frost")]
+        villages.append({"reports": {v: sum(a["frost"] == v for a in reports) for v in ("YES", "NO", "UNKNOWN")},
+                         "damage": sum(a["damage"] != "NONE" for a in reports),
+                         "reminded": sum(bool(a.get("reminded")) for a in alerts if a["village_id"] == village_id),
+                         "id": village_id, **village, **found, "farmers": len(store().farmers_in(village_id)),
+                         "alerts": {s: statuses.count(s) for s in ("QUEUED", "SENT", "YES", "HELP", "ACK", "UNDELIVERED")}})
+    return {"workflow": store().workflow(run_id), "local": os.environ.get("HALKU_LOCAL") == "1",
+            "run_id": run_id, "replay": run_id.endswith("-replay"), "villages": villages}
 
 
 def _json(status, body):

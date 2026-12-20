@@ -71,3 +71,10 @@ body:has(.alarm) { background: var(--color-night); color: var(--color-frost); }
 .callback { display: flex; flex-direction: column; gap: var(--space-xs); }
 .callback input { width: 100%; min-height: 64px; padding: var(--space-xs) var(--space-md); border: 1px solid var(--color-frost-muted); border-radius: var(--radius-pill); background: var(--color-sheet); color: var(--color-ink); font-size: var(--text-xl); font-weight: 600; }
 .alarm :focus-visible, .tonight--HIGH :focus-visible { outline-color: var(--color-accent); }
+.crop { flex-direction: column; align-items: flex-start; justify-content: space-between; }
+.crop > span { font-size: 2.6rem; }
+.feedback { display:grid; gap:.7rem; border-radius:1rem; padding:1rem; background:var(--color-sheet); }
+.feedback fieldset { border:0; padding:0; min-width:0; }
+.feedback legend { font-weight:600; }
+.feedback label { display:inline-flex; align-items:center; gap:.25rem; margin-right:.75rem; min-height:44px; }
+.feedback input { accent-color:var(--color-green); width:1.2rem; height:1.2rem; }

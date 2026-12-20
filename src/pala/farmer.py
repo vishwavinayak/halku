@@ -5,7 +5,7 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 
 from . import forecast, messages, risk
-from .night import Night, is_practice, today
+from .night import IST, Night, active_alert, is_practice, today
 from .push import PushError, is_push_endpoint
 from .villages import VILLAGES
 
@@ -73,6 +73,7 @@ class Farmers:
         if not village:
             return {"village": None}  # The town is no longer covered, so the app asks for another.
         return {"village_id": farmer["village_id"], "village": village, "crop": farmer["crop"],
+                "feedback": self._feedback_due(farmer),
                 "notifications": bool(farmer.get("push_endpoint")),
                 "tonight": self._tonight(farmer["village_id"]), "alert": self._latest_alert(farmer)}
 
@@ -97,8 +98,11 @@ class Farmers:
     def _public(self, item):
         return {k: v for k, v in item.items() if k not in ("pk", "sk", "village_id")}
 
+    def _active(self, farmer):
+        return active_alert(farmer, datetime.now(IST))
+
     def _latest_alert(self, farmer):
-        latest = farmer.get("latest_alert")
+        latest = self._active(farmer)
         if not latest or latest["village_id"] not in VILLAGES:
             return None
         run_id, village_id = latest["run_id"], latest["village_id"]
@@ -107,34 +111,58 @@ class Farmers:
         if not alert or not night or night["level"] == risk.UNKNOWN:
             return None
         village, practice = VILLAGES[village_id], is_practice(run_id)
-        if not practice and date.fromisoformat(run_id) < today() - timedelta(days=1):
-            return None  # An old warning must not look like a current one.
         lang = farmer.get("lang", "hi")
         speech = messages.alert_speech(lang, village, alert["crop"], night["low_c"], practice)
         return {"run_id": run_id, "lang": lang, "village": village, "crop": alert["crop"], "status": alert["status"],
-                "sent_at": alert["sent_at"], "practice": practice, "reminder": latest["reminder"],
+                "speech": speech, "sent_at": alert["sent_at"], "practice": practice, "reminder": latest["reminder"],
                 "risk": self._public(night), "audio_url": self.audio_url(speech, messages.LANGUAGES[lang])}
 
     def answer(self, farmer, body):
-        latest, answer = farmer.get("latest_alert"), body.get("answer")
+        latest, answer = self._active(farmer), body.get("answer")
         if answer not in ("YES", "HELP") or not latest or body.get("run_id") != latest["run_id"]:
             raise BadRequest("There is no such alert to answer")
         key = (latest["run_id"], latest["village_id"], farmer["farmer_id"])
-        self.store.update_alert(*key, status=answer)
+        if not self.store.update_alert(*key, status=answer):
+            raise BadRequest("Alert has expired")
         return {}
 
     def call_me(self, farmer, body):
-        latest, phone = farmer.get("latest_alert"), re.sub(r"[\s-]", "", str(body.get("phone", "")))
+        latest, phone = self._active(farmer), re.sub(r"[\s-]", "", str(body.get("phone", "")))
         if not re.fullmatch(r"(\+91|0)?[6-9]\d{9}", phone, re.ASCII):
             raise BadRequest("Enter a 10-digit mobile number")
-        if not latest:
+        if not latest or body.get("run_id", latest["run_id"]) != latest["run_id"]:
             raise BadRequest("There is no alert to ask about")
         village, practice = VILLAGES[latest["village_id"]]["name"], is_practice(latest["run_id"])
-        self.store.update_alert(latest["run_id"], latest["village_id"], farmer["farmer_id"],
-                                status="HELP", callback_phone=phone[-10:])
+        if not self.store.update_alert(latest["run_id"], latest["village_id"], farmer["farmer_id"],
+                                       status="HELP", callback_requested=True):
+            raise BadRequest("Missing alert")
         self.publish("Halku: please call a farmer",
                      f"{'PRACTICE. ' if practice else ''}A {farmer['crop']} farmer in {village} asked for a call "
                      f"about frost: {phone[-10:]}")
+        return {}
+
+    def _feedback_due(self, farmer):
+        now = datetime.now(IST)
+        previous = str(now.date() - timedelta(days=1))
+        for field in ("latest_alert", "demo_alert"):
+            latest = farmer.get(field)
+            if not latest or latest["village_id"] != farmer["village_id"]:
+                continue
+            run = latest["run_id"]
+            if not is_practice(run) and (run != previous or now.hour < 8):
+                continue
+            alert = self.store.alert(run, latest["village_id"], farmer["farmer_id"])
+            if alert and not alert.get("frost") and (not is_practice(run) or alert["status"] in ("YES", "HELP", "ACK")):
+                return run
+
+    def feedback(self, farmer, body):
+        run = self._feedback_due(farmer)
+        if (not run or body.get("run_id") != run or body.get("frost") not in ("YES", "NO", "UNKNOWN")
+                or body.get("damage") not in ("NONE", "SOME", "SEVERE")):
+            raise BadRequest("Choose a frost observation and damage level for the previous night")
+        if not self.store.update_alert(run, farmer["village_id"], farmer["farmer_id"],
+                                       frost=body["frost"], damage=body["damage"]):
+            raise BadRequest("Missing alert")
         return {}
 
     def practise(self, farmer):
@@ -142,7 +170,9 @@ class Farmers:
         village_id = farmer["village_id"]
         if village_id not in VILLAGES:
             raise BadRequest("Choose a town first")
-        latest, run_id = farmer.get("latest_alert"), f"{PRACTICE_NIGHT}-practice"
+        latest, run_id = self._active(farmer), f"{PRACTICE_NIGHT}-practice"
+        if latest and not is_practice(latest["run_id"]):
+            raise BadRequest("Finish tonight's real alert first")
         if latest:
             last = self.store.alert(latest["run_id"], latest["village_id"], farmer["farmer_id"])
             if last and datetime.now(timezone.utc) - datetime.fromisoformat(last["sent_at"]) < timedelta(seconds=15):

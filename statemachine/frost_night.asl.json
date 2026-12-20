@@ -205,7 +205,7 @@
         }
       },
       "ResultPath": null,
-      "Next": "WaitForReplies"
+      "Next": "RecordWaitForReplies"
     },
     "WaitForReplies": {
       "Type": "Wait",
@@ -307,7 +307,7 @@
         }
       },
       "ResultPath": null,
-      "Next": "WaitAgain"
+      "Next": "RecordWaitAgain"
     },
     "WaitAgain": {
       "Type": "Wait",
@@ -337,6 +337,62 @@
       ],
       "OutputPath": "$.Payload",
       "End": true
+    },
+    "RecordWaitForReplies": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "task": "waiting",
+          "input": {
+            "run_id.$": "$.run_id",
+            "stage": "WAIT",
+            "seconds.$": "$.wait_seconds"
+          }
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": null,
+      "Next": "WaitForReplies"
+    },
+    "RecordWaitAgain": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "task": "waiting",
+          "input": {
+            "run_id.$": "$.run_id",
+            "stage": "FOLLOWUP",
+            "seconds.$": "$.wait_seconds"
+          }
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "ResultPath": null,
+      "Next": "WaitAgain"
     }
   }
 }

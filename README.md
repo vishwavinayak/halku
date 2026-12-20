@@ -1,24 +1,25 @@
 # Halku ❄️
 
-**The phone rings before the frost.** Spoken Hindi warnings for farmers, corrected with real weather station records.
+**A voice before the frost.** Spoken Hindi and English frost warnings for farmers in Rajasthan and Haryana.
 
-![The front page replaying 16 January 2023 in Churu: the forecast said 5.0°C, Halku said 3.1°C, the station recorded -2.7°C](docs/front-page.jpg)
+[Watch the 2½-minute local walkthrough](docs/Halku-walkthrough.mp4) · [Rehearsal and AWS recording guide](docs/DEMO.md)
+
+![Alwar on 16 January 2023. Raw forecast 5.7°C, Halku 3.0°C, recorded low −0.5°C](docs/alwar.jpg)
 
 In Premchand's story *Poos Ki Raat* ("A Winter Night"), a poor farmer named Halku guards his field alone on a freezing
 night. This app keeps watch instead.
 
 Frost ("pala") can ruin a mustard or potato crop in one night. Halku warns farmers that evening, out loud, in Hindi
-or English, and follows up until someone answers.
+or English, and reminds farmers once if they have not replied.
 
 Every day at 5 PM IST it checks the overnight forecast for each town and corrects it with
 real weather station records. If frost is possible, each enrolled farmer's phone
-gets a notification that opens a full-screen alert with a spoken message and two big buttons: "I will water" and
-"Talk to the KVK". Farmers who stay silent get a reminder. Staff at the local Krishi Vigyan Kendra (KVK) follow the
-answers live.
+can receive a notification. Farmers tap to hear the warning, confirm plans to irrigate or ask for help. Farmers who stay silent get a reminder. Staff at the local Krishi Vigyan Kendra (KVK) follow the
+answers live. Morning reports track self-reported frost and damage separately from station data.
 
 ![Three phone screens: tonight's risk, the frost alert in Hindi, and a saved answer in English](docs/phones.jpg)
 
-![The KVK dashboard replaying the real frost night of 16 January 2023](web/kvk-replay.jpg)
+![The KVK dashboard in a local rehearsal of 16 January 2023](web/dashboard.jpg)
 
 You can try the whole app on your own computer, free and without an AWS account: see
 [Run it without AWS](#run-it-without-aws).
@@ -27,7 +28,7 @@ You can try the whole app on your own computer, free and without an AWS account:
 
 ![Halku on AWS: EventBridge Scheduler starts a Step Functions workflow every evening; Lambda checks each town and sends pushes signed by KMS; API Gateway, Lambda, Polly and S3 serve the app](docs/architecture-excalidraw.png)
 
-The editable diagram is [docs/architecture.excalidraw](docs/architecture.excalidraw) (open it at excalidraw.com).
+Edit the [Excalidraw source](docs/architecture.excalidraw) or view the [scalable diagram](docs/Halku-AWS.svg).
 
 ```
 EventBridge Scheduler (5 PM IST)
@@ -43,17 +44,16 @@ Farmer app and KVK dashboard (Amplify Hosting)
 ```
 
 - **Private by design:** notifications carry no content. They wake the app, which fetches the alert with the farmer's own
-  key. Farmers give no name, and a phone number only if they ask for a call. The public dashboard shows counts only.
+  key. Farmers give no name, and a phone number only if they ask for a call. The dashboard shows aggregate responses. Callback numbers go to SNS and are no longer written to new alert records.
 - **No Python dependencies** beyond what Lambda already provides, and no frontend build step.
-- **Almost free when idle:** everything is pay-per-use except the KMS signing key, about $1 a month.
+- **Costs:** deploying creates billable AWS resources. Optional test calling is disabled by default.
 
 ## Does it work? We checked against real weather stations
 
-On the night of 16 January 2023 the forecast said Churu would fall to 5.0°C. The weather station there recorded -2.7°C.
+In Alwar on 16 January 2023 the archived forecast was 5.7°C. Halku estimated 3.0°C, crossing the 5°C alert threshold. The station recorded −0.5°C.
 Forecast models can miss badly on exactly the nights that matter, so Halku corrects them for each town with station records.
 
-We learned the correction from two winters, then tested it on **2022-23, the winter of the January 2023 frost, which it
-had never seen** (882 nights, 13 stations):
+We learned the correction from two winters, then tested it on **2022-23, the winter of the January 2023 frost, held out from model fitting** (882 nights, 13 stations):
 
 | | Severe nights caught (2°C or colder) | Alerts sent | Of those, 4°C or colder |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Alerts from past nights are always marked as practice.
 
 ## Deploy
 
-Needs Python 3.12, the AWS CLI and the SAM CLI.
+Needs Python 3.12, AWS CLI v2 with an authenticated profile and region, and SAM CLI. See the [demo guide](docs/DEMO.md) for optional Connect settings and recording instructions.
 
 ```bash
 aws login

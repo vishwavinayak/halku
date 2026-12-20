@@ -16,10 +16,12 @@ class FakeTable:
     def __init__(self):
         self.items = {}
 
-    def put_item(self, Item):
+    def put_item(self, Item, ConditionExpression=None):
+        if ConditionExpression and (Item["pk"], Item["sk"]) in self.items:
+            raise ConditionFailed
         self.items[Item["pk"], Item["sk"]] = copy.deepcopy(Item)
 
-    def get_item(self, Key):
+    def get_item(self, Key, ConsistentRead=False):
         item = self.items.get((Key["pk"], Key["sk"]))
         return {"Item": copy.deepcopy(item)} if item else {}
 

@@ -3,12 +3,36 @@ Transform: AWS::Serverless-2016-10-31
 Description: Halku - spoken Hindi frost warnings for farmers
 
 Parameters:
+  ConnectInstance:
+    Type: String
+    Default: ""
+  ConnectFlow:
+    Type: String
+    Default: ""
+  ConnectFrom:
+    Type: String
+    Default: ""
+    NoEcho: true
+  TestPhone:
+    Type: String
+    Default: ""
+    NoEcho: true
+  TestFarmer:
+    Type: String
+    Default: ""
+    NoEcho: true
   CoordinatorEmail:
     Type: String
     Default: ""
     Description: Optional email address for nightly summaries and help requests
 
 Conditions:
+  EnableConnect: !And
+    - !Not [!Equals [!Ref ConnectInstance, ""]]
+    - !Not [!Equals [!Ref ConnectFlow, ""]]
+    - !Not [!Equals [!Ref ConnectFrom, ""]]
+    - !Not [!Equals [!Ref TestPhone, ""]]
+    - !Not [!Equals [!Ref TestFarmer, ""]]
   HasCoordinator: !Not [!Equals [!Ref CoordinatorEmail, ""]]
 
 Globals:
@@ -105,11 +129,52 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: app.workflow
+      Environment:
+        Variables:
+          CONNECT_INSTANCE: !If [EnableConnect, !Ref ConnectInstance, ""]
+          CONNECT_FLOW: !Ref ConnectFlow
+          CONNECT_FROM: !Ref ConnectFrom
+          TEST_PHONE: !Ref TestPhone
+          TEST_FARMER: !Ref TestFarmer
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - SNSPublishMessagePolicy: { TopicName: !GetAtt CoordinatorTopic.TopicName }
         - Statement:
             - { Effect: Allow, Action: ["kms:Sign", "kms:GetPublicKey"], Resource: !GetAtt PushKey.Arn }
+
+  ConnectAccess:
+    Type: AWS::IAM::Policy
+    Condition: EnableConnect
+    Properties:
+      PolicyName: ReplayPhone
+      Roles: [!Ref WorkflowFunctionRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: connect:StartOutboundVoiceContact
+            Resource: !Sub "arn:${AWS::Partition}:connect:${AWS::Region}:${AWS::AccountId}:instance/${ConnectInstance}/contact/*"
+
+  PhoneReply:
+    Type: AWS::Serverless::Function
+    Condition: EnableConnect
+    Properties:
+      Handler: app.phone_reply
+      Environment:
+        Variables:
+          TEST_FARMER: !Ref TestFarmer
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+
+  AllowConnectReply:
+    Type: AWS::Lambda::Permission
+    Condition: EnableConnect
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref PhoneReply
+      Principal: connect.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:connect:${AWS::Region}:${AWS::AccountId}:instance/${ConnectInstance}"
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -133,6 +198,7 @@ Resources:
         Language: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/me/language" } }
         Notifications: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/me/notifications" } }
         Practice: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/practice" } }
+        Feedback: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/feedback" } }
         Answer: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/answer" } }
         Callback: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/me/callback" } }
 
@@ -153,6 +219,9 @@ Resources:
             Input: "{}"
 
 Outputs:
+  PhoneReplyArn:
+    Condition: EnableConnect
+    Value: !GetAtt PhoneReply.Arn
   ApiUrl: { Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}" }
   StateMachineArn: { Value: !Ref FrostNight }
   AppUrl: { Value: !Sub "https://main.${WebApp.DefaultDomain}" }

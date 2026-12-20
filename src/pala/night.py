@@ -17,6 +17,19 @@ def is_practice(run_id):
     return run_id.endswith(("-replay", "-practice"))
 
 
+def active_alert(farmer, now):
+    """A live warning has priority through 8 AM IST, even during a rehearsal."""
+    for field in ("latest_alert", "demo_alert"):
+        latest = farmer.get(field)
+        if not latest or latest["village_id"] != farmer["village_id"]:
+            continue
+        if is_practice(latest["run_id"]):
+            return latest
+        day = forecast.parse_night(latest["run_id"])
+        if day == now.date() or (day == now.date() - timedelta(days=1) and now.hour < 8):
+            return latest
+
+
 class Night:
     def __init__(self, store, push=None, publish=None, fetch=forecast.fetch_night):
         self.store, self.push, self.publish, self.fetch = store, push, publish, fetch
@@ -30,6 +43,7 @@ class Night:
         run_id = f"{night}-replay" if replay else str(night)
         if replay:
             self.store.clear_alerts(run_id)  # Each replay starts fresh. Real nights are never cleared.
+        self.store.progress(run_id, "CHECK")
         return {"run_id": run_id, "night": str(night),
                 "replay": replay, "wait_seconds": int(event.get("wait_seconds", 1800)),
                 "villages": list(VILLAGES)}
@@ -54,43 +68,64 @@ class Night:
             for r in event["results"] if r["level"] == risk.HIGH
             for f in self.store.farmers_in(r["village_id"])
         ]
+        self.store.progress(event["run_id"], "SEND", expected=len(recipients))
         return {"recipients": recipients, "count": len(recipients)}
 
     def send_alert(self, event):
         to, run_id = event["recipient"], event["run_id"]
         key = (run_id, to["village_id"], to["farmer_id"])
+        if is_practice(run_id):
+            current = active_alert(self.store.get_farmer(key[2]) or {}, datetime.now(IST))
+            if current and not is_practice(current["run_id"]):
+                return {"notified": False}
         # Saved first, so the app can show the alert even if the notification never arrives.
-        self.store.save_alert(*key, to["crop"], "QUEUED")
+        if not self.store.save_alert(*key, to["crop"], "QUEUED"):
+            existing = self.store.alert(*key)
+            if not existing or existing["status"] != "QUEUED":
+                return {"notified": bool(existing and existing["status"] != "UNDELIVERED")}
         self._point_to(key, reminder=False)
         if not self._wake(key):
             return {"notified": False}
         self.store.update_alert(*key, only_if="QUEUED", status="SENT")
         return {"notified": True}
 
+    def waiting(self, event):
+        self.store.progress(event["run_id"], event["stage"], seconds=event["seconds"])
+        return {}
+
     def find_pending(self, event):
+        self.store.progress(event["run_id"], "REMIND")
         pending = [{"farmer_id": a["farmer_id"], "village_id": a["village_id"]}
                    for a in self.store.alerts(event["run_id"]) if a["status"] == "SENT"]
         return {"pending": pending, "count": len(pending)}
 
     def remind(self, event):
         key = (event["run_id"], event["recipient"]["village_id"], event["recipient"]["farmer_id"])
+        alert = self.store.alert(*key)
+        if not alert or alert["status"] != "SENT" or alert.get("reminded"):
+            return {}
+        current = active_alert(self.store.get_farmer(key[2]) or {}, datetime.now(IST))
+        if not current or current["run_id"] != key[0]:
+            return {}
         self._point_to(key, reminder=True)
-        self._wake(key)
+        if self._wake(key, reminder=True):
+            self.store.update_alert(*key, reminded=True)
         return {}
 
     def _point_to(self, key, reminder):
         run_id, village_id, farmer_id = key
-        self.store.set_on_farmer(farmer_id, "latest_alert",
+        field = "demo_alert" if is_practice(run_id) else "latest_alert"
+        self.store.set_on_farmer(farmer_id, field,
                                  {"run_id": run_id, "village_id": village_id, "reminder": reminder})
 
-    def _wake(self, key):
+    def _wake(self, key, reminder=False):
         farmer = self.store.get_farmer(key[2])
         try:
             self.push.wake((farmer or {}).get("push_endpoint"))
             return True
         except Undeliverable as reason:
             print(f"Not notified: {reason}")
-            self.store.update_alert(*key, status="UNDELIVERED")
+            self.store.update_alert(*key, only_if="SENT" if reminder else "QUEUED", status="UNDELIVERED")
             return False
 
     def summarise(self, event):
@@ -113,9 +148,11 @@ class Night:
             f"High frost risk: {at(risk.HIGH)}",
             f"Could not be checked: {at(risk.UNKNOWN)}", "",
             f"Farmers alerted: {summary['alerts']}",
+            f"Acknowledged by phone: {count('ACK')}",
             f"Will irrigate: {summary['will_irrigate']}",
             f"Asked for help: {summary['need_help']}",
             f"No reply after a reminder: {summary['no_reply']}",
             f"Phone could not be notified: {summary['not_notified']}",
             f"Please follow up in: {villages(silent)}"]))
+        self.store.progress(event["run_id"], "DONE")
         return summary
