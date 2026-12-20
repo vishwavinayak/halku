@@ -25,6 +25,10 @@ You can try the whole app on your own computer, free and without an AWS account:
 
 ## How it works
 
+![Halku on AWS: EventBridge Scheduler starts a Step Functions workflow every evening; Lambda checks each town and sends pushes signed by KMS; API Gateway, Lambda, Polly and S3 serve the app](docs/architecture-excalidraw.png)
+
+The editable diagram is [docs/architecture.excalidraw](docs/architecture.excalidraw) (open it at excalidraw.com).
+
 ```
 EventBridge Scheduler (5 PM IST)
   -> Step Functions
