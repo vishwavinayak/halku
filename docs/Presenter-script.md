@@ -9,13 +9,13 @@ Use the full-video clock. Start speaking when the app appears at 0:33.5. Leave t
 | 0:42 | Raw forecast | It’s January 16th, 2023. The forecast says 5.7 degrees. At our five-degree cutoff, there’s no warning. |
 | 0:49 | Local correction | Halku uses local weather records to adjust that forecast. It gets three degrees, so the farmer gets a warning. |
 | 0:57 | Station low | The actual low? Minus half a degree. |
-| 1:00 | Town and crop | I’ll choose Alwar and mustard. That’s all I need to sign up. |
-| 1:05.5 | Practice run | I’m simulating delivery here. On the phone, I can switch to Hindi and just listen. |
-| 1:12.5 | Pause | *Let the Hindi warning play. Stay on camera and look towards the phone.* |
-| 1:21.5 | Alwar replies | I’ll tap “I will water.” Watch the dashboard on the right. There’s my reply. |
-| 1:28 | One reminder | The other farmer hasn’t answered, so Halku sends one reminder. |
-| 1:32.5 | Churu asks for help | If they can’t irrigate, they can ask for a call. |
-| 1:37 | Morning report | Next morning, I can report frost and crop damage. Now the local farm centre can see what happened in Alwar. |
+| 1:00 | Live on AWS | This is running live on AWS. Step Functions is replaying January 16th for two test farmers, in Alwar and Churu. |
+| 1:06 | Alert opens | A real push notification arrives. I open it and listen in Hindi. |
+| 1:10.5 | Pause | *Let the Hindi warning play. Stay on camera and look towards the phone.* |
+| 1:20 | Alwar replies | *Keep quiet while the warning finishes.* |
+| 1:27 | Reply counted | I tapped “I will water.” The dashboard on the right counts it. |
+| 1:32 | Morning report | Next morning, I report frost and some crop damage for Alwar. |
+| 1:36 | One reminder | The Churu farmer stayed silent, so Halku sent one reminder. Then SNS published the summary. |
 | 1:46.5 | AWS workflow | Here’s how it works. Every evening at five, EventBridge starts our Step Functions workflow. |
 | 1:53.5 | Forecast and push | Lambda adjusts the forecast for each town. Five degrees or below triggers a warning. |
 | 1:59.5 | Tap to listen | A tap fetches the warning through API Gateway. Polly reads it in Hindi or English. S3 caches the clip. |

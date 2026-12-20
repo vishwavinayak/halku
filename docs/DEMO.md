@@ -20,7 +20,7 @@ Use a dedicated demo stack or a test-only enrollment list. Starting a shared rep
 1. Sign in with the AWS CLI, set a region with the required services, and run `scripts/deploy.sh` with SAM CLI installed. Set `COORDINATOR_EMAIL` to a consenting test inbox and confirm the SNS subscription if demonstrating email. Deployment creates billable resources. The scheduled 5 PM IST check is enabled by default.
 2. Enroll on the deployed farmer page, allow push and open the deployed KVK replay tab. Use the Step Functions console for the **FrostNight** state machine and start one execution with `{"date":"2023-01-16","wait_seconds":30}`. Keep the execution graph open for the recording. Do not start overlapping replays.
 3. Capture a real notification tap, listen to Polly, record a response and watch the counts change. Keep a second device silent to show one reminder. The dashboard reads checkpoints written by Lambda, not execution logs. “Summary published” means SNS accepted the message. A successful push submission does not prove delivery.
-4. Crop out credentials, contact details, console identifiers and sensitive records. End with the results and limitations. The bundled video is a local rehearsal with synthetic narration. Swap in the AWS footage before claiming live delivery.
+4. Crop out credentials, contact details, console identifiers and sensitive records. End with the results and limitations. In the bundled video, 1:00 to 1:46 is recorded on the deployed AWS stack (Step Functions replay, real Web Push). The intro narration is synthetic.
 
 ## Optional Amazon Connect test
 
